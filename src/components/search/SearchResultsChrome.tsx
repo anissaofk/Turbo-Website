@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useT } from "@/i18n/LanguageProvider";
 
 export function SearchResultsCount({ count }: { count: number }) {
   const t = useT();
   return (
     <p className="text-sm text-muted">
-      <span className="font-semibold text-ink">{count}</span> {t.search.resultsFound}
+      <span className="tabular font-semibold text-ink">{count}</span> {t.search.resultsFound}
     </p>
   );
 }
@@ -14,14 +15,14 @@ export function SearchResultsCount({ count }: { count: number }) {
 export function SearchEmptyState() {
   const t = useT();
   return (
-    <div className="border border-dashed border-line bg-white/70 px-6 py-16 text-center">
-      <h2 className="font-display text-2xl font-semibold">
+    <div className="rounded-[1.25rem] border border-dashed border-line-strong bg-white/70 px-6 py-16 text-center">
+      <h2 className="title-section">
         {t.search.noResultsTitle}
       </h2>
       <p className="mt-2 text-muted">{t.search.noResultsCopy}</p>
-      <a href="/search" className="btn-primary mt-6 inline-flex">
+      <Link href="/search" className="btn-primary mt-6 inline-flex">
         {t.search.reset}
-      </a>
+      </Link>
     </div>
   );
 }
@@ -35,8 +36,8 @@ export function IntentBanner({
 }) {
   const t = useT();
   return (
-    <div className="mb-6 border border-line bg-white p-4">
-      <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
+    <div className="animate-rise mb-6 rounded-2xl border border-blue/15 bg-blue-tint p-4 sm:p-5">
+      <p className="eyebrow">
         {t.search.intentUnderstood}
       </p>
       <p className="mt-2 text-sm text-ink-soft">&ldquo;{intent}&rdquo;</p>
@@ -45,7 +46,7 @@ export function IntentBanner({
           {chips.map((chip) => (
             <span
               key={chip}
-              className="bg-paper-deep px-2.5 py-1 text-xs font-medium"
+              className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-blue-deep ring-1 ring-blue/10"
             >
               {chip}
             </span>

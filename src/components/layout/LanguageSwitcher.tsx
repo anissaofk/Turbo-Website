@@ -16,10 +16,22 @@ export function LanguageSwitcher() {
         aria-label={t.nav.language}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-bold tracking-wide text-blue-navy transition hover:border-blue/40 hover:bg-blue-tint"
+        className="btn-secondary h-10 min-h-0 gap-1.5 px-3 text-xs font-bold tracking-wide text-blue-navy"
       >
         {LOCALES.find((l) => l.code === locale)?.short ?? "FR"}
-        <span className="text-[10px] text-muted">▾</span>
+        <svg
+          viewBox="0 0 24 24"
+          className={cn(
+            "h-3.5 w-3.5 text-muted transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.2}
+          aria-hidden
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+        </svg>
       </button>
 
       {open && (
@@ -30,7 +42,7 @@ export function LanguageSwitcher() {
             aria-label="Close"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 z-50 mt-2 min-w-[10.5rem] overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-xl">
+          <div className="animate-fade absolute right-0 z-50 mt-2 min-w-[10.5rem] overflow-hidden rounded-2xl border border-line bg-white p-1 shadow-soft-lg">
             {LOCALES.map((item) => (
               <button
                 key={item.code}
@@ -40,9 +52,9 @@ export function LanguageSwitcher() {
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm transition hover:bg-blue-soft",
+                  "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-blue-tint",
                   locale === item.code
-                    ? "font-semibold text-blue-deep"
+                    ? "bg-blue-soft font-semibold text-blue-deep"
                     : "text-ink-soft",
                 )}
               >

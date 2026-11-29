@@ -41,8 +41,8 @@ function SearchResultsInner() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-      <aside className="max-h-[calc(100vh-3rem)] overflow-y-auto lg:sticky lg:top-6 lg:self-start">
-        <FiltersPanel filters={filters} />
+      <aside className="scroll-thin lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:rounded-[1.25rem]">
+        <FiltersPanel key={searchParams.toString()} filters={filters} />
       </aside>
 
       <section>
@@ -50,7 +50,7 @@ function SearchResultsInner() {
           <IntentBanner intent={filters.intent} chips={chips} />
         )}
 
-        <div className="mb-6 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-7 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
           <SearchResultsCount count={results.length} />
           <Suspense fallback={null}>
             <SortSelect />
@@ -60,7 +60,7 @@ function SearchResultsInner() {
         {results.length === 0 ? (
           <SearchEmptyState />
         ) : (
-          <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 min-[85rem]:grid-cols-3">
             {results.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
@@ -76,13 +76,13 @@ export function SearchResults() {
     <Suspense
       fallback={
         <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-          <div className="h-[32rem] border border-line bg-white/50" />
-          <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="h-[32rem] animate-pulse rounded-[1.25rem] border border-line bg-white/60" />
+          <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 min-[85rem]:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="space-y-3">
-                <div className="aspect-[16/10] bg-paper-deep" />
-                <div className="h-5 w-3/4 bg-paper-deep" />
-                <div className="h-4 w-1/2 bg-paper-deep" />
+              <div key={index} className="animate-pulse space-y-3">
+                <div className="aspect-[4/3] rounded-[1.25rem] bg-paper-deep" />
+                <div className="h-5 w-3/4 rounded-md bg-paper-deep" />
+                <div className="h-4 w-1/2 rounded-md bg-paper-deep" />
               </div>
             ))}
           </div>

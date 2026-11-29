@@ -1,6 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
@@ -15,9 +14,7 @@ export function AppShell({
 }) {
   return (
     <LanguageProvider initialLocale={initialLocale}>
-      <Suspense fallback={<div className="h-[57px] border-b border-line bg-white/95" />}>
-        <Header />
-      </Suspense>
+      <Header />
       <main className="flex-1">{children}</main>
       <Footer />
     </LanguageProvider>

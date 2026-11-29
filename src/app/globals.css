@@ -10,13 +10,24 @@
   --ink-soft: #334155;
   --muted: #64748b;
   --line: #e2e8f0;
+  --line-strong: #cbd5e1;
   --paper: #ffffff;
   --paper-deep: #f1f5f9;
   --glow: rgba(0, 102, 255, 0.18);
   --background: #f8fafc;
   --foreground: var(--ink);
   --radius: 1.25rem;
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.18s;
+  --dur-press: 0.12s;
+  /* Ombres en couches : plus douces et plus réalistes qu'une ombre unique */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm:
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+  --shadow-lg:
+    0 2px 4px rgba(15, 23, 42, 0.04), 0 24px 48px -12px rgba(10, 31, 68, 0.18);
 }
 
 @theme inline {
@@ -31,18 +42,28 @@
   --color-ink-soft: var(--ink-soft);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-paper: var(--paper);
   --color-paper-deep: var(--paper-deep);
   --color-accent: var(--blue);
   --color-accent-deep: var(--blue-deep);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
+  --shadow-soft: var(--shadow);
+  --shadow-soft-sm: var(--shadow-sm);
+  --shadow-soft-lg: var(--shadow-lg);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-body), system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -52,24 +73,333 @@ h3,
   font-family: var(--font-display), system-ui, sans-serif;
 }
 
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--blue) 28%, white);
   color: var(--ink);
 }
 
-.page-shell {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 40%, #eef4ff 100%);
+/* Contour clavier cohérent sur tout le site (invisible à la souris) */
+:where(a, button, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--blue);
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dégradé de fond calé sur la hauteur de l'écran (et non de la page) :
+   même rendu sur toutes les pages, quelle que soit leur longueur. */
+html {
+  background: var(--background);
+}
+
+/* Transparent : sinon le fond du body recouvre le calque du dégradé */
+body.page-shell {
+  background: transparent;
+}
+
+.page-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 45%, #eef4ff 100%);
+}
+
+/* ---------- Navigation ---------- */
+/* Petit trait bleu sous le lien actif */
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.15rem;
+  width: 1rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--blue);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.nav-link[aria-current="page"]::after {
+  transform: translateX(-50%) scaleX(1);
+}
+
+/* ---------- Hero accueil ---------- */
 .hero-autiva {
+  background-color: var(--blue-navy);
+}
+
+/* Photo (zoom très lent au chargement) */
+.hero-autiva::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--hero-image) center / cover no-repeat;
+  animation: hero-zoom 2.4s var(--ease-out) both;
+}
+
+/* Voile : assombrit la photo, lueur bleue en haut, vignette sur les bords */
+.hero-autiva::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background:
+    radial-gradient(
+      90% 60% at 50% 0%,
+      rgba(0, 102, 255, 0.22) 0%,
+      rgba(0, 102, 255, 0) 65%
+    ),
+    radial-gradient(
+      120% 90% at 50% 45%,
+      rgba(10, 31, 68, 0) 40%,
+      rgba(10, 31, 68, 0.45) 100%
+    ),
     linear-gradient(
       180deg,
-      rgba(10, 31, 68, 0.72) 0%,
-      rgba(10, 31, 68, 0.55) 45%,
-      rgba(10, 31, 68, 0.78) 100%
-    ),
-    var(--hero-image) center / cover no-repeat;
+      rgba(10, 31, 68, 0.7) 0%,
+      rgba(10, 31, 68, 0.5) 40%,
+      rgba(10, 31, 68, 0.86) 100%
+    );
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.hero-title {
+  color: white;
+  background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.78));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 0.06em;
+}
+
+/* Barre de recherche : une ligne sur ordinateur, empilée sur mobile */
+.hero-search {
+  border-radius: 1.75rem;
+  background: rgba(255, 255, 255, 0.97);
+  padding: 0.375rem;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 2px 6px rgba(10, 31, 68, 0.12),
+    0 40px 80px -20px rgba(4, 12, 30, 0.6);
+  backdrop-filter: blur(20px);
+}
+
+.hero-seg {
+  position: relative;
+  min-width: 0;
+  border-radius: 1.35rem;
+  padding: 0.8rem 1.25rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hero-seg:hover {
+  background-color: var(--paper-deep);
+}
+
+.hero-seg:focus-within {
+  background-color: var(--blue-tint);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue) 45%, white);
+}
+
+/* Séparateurs entre segments */
+.hero-seg + .hero-seg::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  top: 0;
+  height: 1px;
+  background: var(--line);
+  transition: opacity 0.2s ease;
+}
+
+@media (min-width: 1024px) {
+  .hero-seg + .hero-seg::before {
+    left: 0;
+    right: auto;
+    top: 25%;
+    width: 1px;
+    height: 50%;
+  }
+}
+
+.hero-seg:hover::before,
+.hero-seg:focus-within::before,
+.hero-seg:hover + .hero-seg::before,
+.hero-seg:focus-within + .hero-seg::before {
+  opacity: 0;
+}
+
+.hero-input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0.1rem 0;
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+
+.hero-input:focus-visible {
+  outline: none;
+}
+
+.hero-input::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+select.hero-input {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 1.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 0.95rem;
+}
+
+select.hero-input:disabled {
+  color: #94a3b8;
+  font-weight: 500;
+  cursor: not-allowed;
+}
+
+.hero-cta {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 1.35rem;
+  padding: 0 2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(180deg, #1a75ff 0%, var(--blue) 55%, #005ae0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(0, 71, 171, 0.3),
+    0 10px 24px -8px rgba(0, 102, 255, 0.6);
+  transition:
+    box-shadow var(--dur-fast) ease,
+    filter var(--dur-fast) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.hero-cta:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 4px rgba(0, 71, 171, 0.3),
+    0 14px 30px -8px rgba(0, 102, 255, 0.7);
+}
+
+.hero-cta:active {
+  transform: scale(0.97);
+}
+
+.hero-cta:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--blue);
+}
+
+/* ---------- Identité Autiva ---------- */
+
+/* Petit titre au-dessus des titres, précédé du « trait route » du logo */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.eyebrow::before {
+  content: "";
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue) 0 55%, #93c5fd 55% 100%);
+}
+
+.eyebrow-dark {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.eyebrow-dark::before {
+  background: linear-gradient(90deg, #5c9dff 0 55%, rgba(147, 197, 253, 0.45) 55% 100%);
+}
+
+/* Hiérarchie des titres : page > section > bloc */
+.title-page,
+.title-section,
+.title-block {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--blue-navy);
+}
+
+.title-page {
+  font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+}
+
+.title-section {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.title-block {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 
 @keyframes rise-in {
@@ -83,12 +413,27 @@ h3,
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-rise {
-  animation: rise-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 0.65s var(--ease-out) both;
 }
 
 .animate-slide {
-  animation: rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 0.55s var(--ease-out) both;
+}
+
+.animate-fade {
+  animation: fade-in 0.18s var(--ease-out) both;
 }
 
 .delay-1 {
@@ -103,60 +448,470 @@ h3,
   animation-delay: 0.3s;
 }
 
-.listing-media img {
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+.delay-4 {
+  animation-delay: 0.4s;
 }
 
-.listing-media:hover img {
+.delay-5 {
+  animation-delay: 0.5s;
+}
+
+.listing-media img {
+  transition:
+    transform 0.6s var(--ease-out),
+    opacity 0.5s ease;
+}
+
+/* Fond animé pendant le chargement d'une photo */
+.photo-shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--paper-deep) 30%,
+    #f8fafc 50%,
+    var(--paper-deep) 70%
+  );
+  background-size: 220% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.listing-media:hover img,
+a:focus-visible .listing-media img {
   transform: scale(1.04);
 }
 
-.field {
-  width: 100%;
-  border: 1px solid var(--line);
-  background: white;
-  color: var(--ink);
-  border-radius: 0.9rem;
-  padding: 0.75rem 0.95rem;
-  font-size: 0.95rem;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+/* ---------- Carte d'annonce ---------- */
+/* Effets volontairement discrets, tous sur la même courbe. */
+.listing-card {
+  --card-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.4s var(--card-ease),
+    box-shadow 0.4s var(--card-ease),
+    border-color 0.4s var(--card-ease);
 }
 
-.field:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--glow);
+.listing-card .listing-media img {
+  transition:
+    transform 0.6s var(--card-ease),
+    opacity 0.5s ease;
 }
 
-.btn-primary {
+/* Petit bouton flèche en bas à droite */
+.card-cta {
   display: inline-flex;
+  height: 1.875rem;
+  width: 1.875rem;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  background: var(--blue);
-  color: white;
-  font-weight: 600;
   border-radius: 999px;
-  padding: 0.85rem 1.4rem;
-  transition: background 0.2s ease, transform 0.2s ease;
+  border: 1px solid color-mix(in srgb, var(--blue) 12%, white);
+  color: var(--blue);
+  background: var(--blue-tint);
+  transition:
+    background-color 0.3s var(--card-ease),
+    border-color 0.3s var(--card-ease),
+    color 0.3s var(--card-ease);
 }
 
-.btn-primary:hover {
-  background: var(--blue-deep);
-  transform: translateY(-1px);
+.card-cta svg {
+  transition: transform 0.35s var(--card-ease);
 }
 
-.card-soft {
-  background: white;
+/* Survol uniquement sur les appareils avec souris (pas d'état collé au toucher) */
+@media (hover: hover) {
+  .listing-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--blue) 16%, var(--line));
+    box-shadow:
+      0 2px 4px rgba(15, 23, 42, 0.04),
+      0 18px 36px -14px rgba(10, 31, 68, 0.2),
+      0 8px 16px -10px rgba(0, 102, 255, 0.12);
+  }
+
+  .listing-card:hover .listing-media img {
+    transform: scale(1.03);
+  }
+
+  .listing-card:hover .card-cta {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: white;
+  }
+
+  .listing-card:hover .card-cta svg {
+    transform: translateX(2px);
+  }
+}
+
+/* Navigation au clavier : même rendu que le survol */
+.listing-card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.listing-card:focus-visible .card-cta {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+
+/* Léger enfoncement au clic */
+.listing-card:active {
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 0.15s;
+}
+
+/* ---------- Cartes carrosserie (accueil) ---------- */
+.body-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 1.25rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: linear-gradient(180deg, #ffffff 0%, var(--blue-tint) 100%);
+  padding: 1.4rem 1rem 1.1rem;
+  text-align: center;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.3s var(--ease-out),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.body-card-car {
+  color: var(--blue-navy);
+  transition:
+    color 0.3s ease,
+    transform 0.45s var(--ease-out);
+}
+
+.body-card-shadow {
+  transform-origin: 60px 44px;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.body-card:hover,
+.body-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--blue) 30%, var(--line));
+  box-shadow: var(--shadow-lg);
+}
+
+.body-card:hover .body-card-car,
+.body-card:focus-visible .body-card-car {
+  color: var(--blue);
+  transform: translateX(4px);
+}
+
+.body-card:hover .body-card-shadow,
+.body-card:focus-visible .body-card-shadow {
+  transform: scaleX(0.9);
+}
+
+.body-card:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+/* ==========================================================================
+   Composants (champs, boutons, cartes)
+   Dans @layer components : les utilitaires Tailwind (px-*, text-sm, h-10…)
+   peuvent ajuster un composant au cas par cas.
+   ========================================================================== */
+@layer components {
+  /* ---------- Champs ---------- */
+  .field {
+    width: 100%;
+    min-height: 2.875rem;
+    border: 1px solid var(--line);
+    background-color: white;
+    color: var(--ink);
+    border-radius: 0.9rem;
+    padding: 0.7rem 0.95rem;
+    font-size: 0.95rem;
+    outline: none;
+    box-shadow: var(--shadow-xs);
+    transition:
+      border-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .field::placeholder {
+    color: #94a3b8;
+  }
+
+  .field:hover:not(:disabled) {
+    border-color: var(--line-strong);
+  }
+
+  .field:focus,
+  .field:focus-visible {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--glow);
+    outline: none;
+  }
+
+  .field:disabled {
+    background-color: var(--paper-deep);
+    color: var(--muted);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Menus déroulants : flèche fine à la place de la flèche native */
+  select.field {
+    appearance: none;
+    cursor: pointer;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 1rem;
+  }
+
+  select.field:disabled {
+    cursor: not-allowed;
+  }
+
+  /* ---------- Boutons ----------
+     Mêmes règles pour tous :
+     - survol  : couleur + ombre (pas de saut)
+     - appui   : léger enfoncement
+     - clavier : contour bleu
+     - désactivé : atténué
+     - chargement (aria-busy="true") : indicateur rotatif, texte masqué */
+  .btn-primary,
+  .btn-secondary,
+  .btn-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    min-height: 2.875rem;
+    padding: 0 1.4rem;
+    font-size: 0.95rem;
+  }
+
+  /* Principal : bleu plein */
+  .btn-primary {
+    background: var(--blue);
+    color: white;
+    box-shadow:
+      0 1px 2px rgba(0, 71, 171, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .btn-primary:hover {
+    background: var(--blue-deep);
+    box-shadow:
+      0 6px 16px -6px rgba(0, 102, 255, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  /* Secondaire : blanc bordé */
+  .btn-secondary {
+    background: white;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .btn-secondary:hover {
+    border-color: color-mix(in srgb, var(--blue) 25%, var(--line));
+    background: var(--blue-tint);
+    color: var(--blue-deep);
+  }
+
+  /* Rond à icône (profil, menu, flèches…) */
+  .btn-icon {
+    height: 2.5rem;
+    width: 2.5rem;
+    flex-shrink: 0;
+    background: white;
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+  }
+
+  .btn-icon:hover {
+    background: var(--paper-deep);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  /* Variante bleue (envoi de recherche) */
+  .btn-icon.is-primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: white;
+    box-shadow: 0 1px 2px rgba(0, 71, 171, 0.25);
+  }
+
+  .btn-icon.is-primary:hover {
+    background: var(--blue-deep);
+    border-color: var(--blue-deep);
+    box-shadow: 0 6px 16px -6px rgba(0, 102, 255, 0.5);
+  }
+
+  /* Variante posée sur une photo */
+  .btn-icon.is-glass {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: transparent;
+    color: var(--blue-navy);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(6px);
+  }
+
+  .btn-icon.is-glass:hover {
+    background: white;
+  }
+
+  /* Variante sur fond sombre (visionneuse plein écran) */
+  .btn-icon.is-dark {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: white;
+  }
+
+  .btn-icon.is-dark:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  /* Appui */
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-icon:active {
+    transform: scale(0.92);
+  }
+
+  /* Désactivé */
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-icon:disabled,
+  .btn-primary[aria-disabled="true"],
+  .btn-secondary[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* Chargement : le texte garde sa place (pas de saut de largeur) */
+  .btn-primary[aria-busy="true"],
+  .btn-secondary[aria-busy="true"],
+  .btn-icon[aria-busy="true"],
+  .hero-cta[aria-busy="true"] {
+    color: transparent !important;
+    pointer-events: none;
+  }
+
+  .btn-primary[aria-busy="true"] > *,
+  .btn-secondary[aria-busy="true"] > *,
+  .btn-icon[aria-busy="true"] > *,
+  .hero-cta[aria-busy="true"] > * {
+    visibility: hidden;
+  }
+
+  .btn-primary[aria-busy="true"]::after,
+  .btn-secondary[aria-busy="true"]::after,
+  .btn-icon[aria-busy="true"]::after,
+  .hero-cta[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: white;
+    animation: btn-spin 0.7s linear infinite;
+  }
+
+  .btn-secondary[aria-busy="true"]::after {
+    border-color: color-mix(in srgb, var(--blue) 25%, transparent);
+    border-top-color: var(--blue);
+  }
+
+  .btn-icon:not(.is-primary)[aria-busy="true"]::after {
+    border-color: color-mix(in srgb, currentColor 25%, transparent);
+    border-top-color: var(--blue);
+  }
+
+  /* ---------- Cartes ---------- */
+  .card-soft {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Barre de défilement discrète (filtres, galerie) */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-rise,
-  .listing-media img {
+  .animate-slide,
+  .animate-fade,
+  .listing-media img,
+  .listing-card,
+  .listing-card .listing-media img,
+  .card-cta,
+  .card-cta svg,
+  .photo-shimmer,
+  .btn-primary,
+  .btn-secondary,
+  .btn-icon,
+  .hero-autiva::before,
+  .hero-cta,
+  .body-card,
+  .body-card-car,
+  .body-card-shadow {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
   }
 }

@@ -142,7 +142,7 @@ export function CarDetailView({ car }: { car: Car }) {
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <Link
           href="/search?category=buy"
-          className="text-sm font-semibold text-blue hover:text-blue-deep"
+          className="text-sm font-semibold text-blue transition-colors hover:text-blue-deep"
         >
           {t.common.backListings}
         </Link>
@@ -153,11 +153,11 @@ export function CarDetailView({ car }: { car: Car }) {
 
             <header className="animate-rise space-y-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold tracking-[0.14em] text-blue uppercase">
+                <p className="eyebrow">
                   {categoryLabel}
                   {car.offer ? ` · ${t.common.offer}` : ""}
                 </p>
-                <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-blue-navy sm:text-[2rem] sm:leading-tight">
+                <h1 className="mt-1 font-display text-2xl leading-tight font-bold tracking-[-0.025em] text-blue-navy sm:text-[2rem]">
                   {title}
                 </h1>
                 <p className="mt-2 text-sm text-muted">
@@ -168,7 +168,7 @@ export function CarDetailView({ car }: { car: Car }) {
 
               <div className="flex flex-wrap items-end gap-3">
                 <div className="rounded-2xl bg-blue-soft px-4 py-3">
-                  <p className="font-display text-3xl font-bold tracking-tight text-blue-deep sm:text-4xl">
+                  <p className="tabular font-display text-3xl font-bold tracking-tight text-blue-deep sm:text-4xl">
                     {price}
                   </p>
                   {car.price > 0 && (
@@ -198,7 +198,7 @@ export function CarDetailView({ car }: { car: Car }) {
                 {keyFacts.map((fact) => (
                   <div
                     key={fact.label}
-                    className="rounded-2xl bg-white px-4 py-3.5 ring-1 ring-line"
+                    className="rounded-2xl bg-white px-4 py-3.5 shadow-soft-sm ring-1 ring-line"
                   >
                     <p className="text-[11px] font-medium text-muted">
                       {fact.label}
@@ -221,7 +221,7 @@ export function CarDetailView({ car }: { car: Car }) {
 
             {car.features.length > 0 && (
               <section className="animate-rise">
-                <h2 className="font-display text-xl font-semibold text-blue-navy">
+                <h2 className="title-block">
                   {t.listing.features}
                 </h2>
                 <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
@@ -242,7 +242,7 @@ export function CarDetailView({ car }: { car: Car }) {
             )}
 
             <section className="animate-rise">
-              <h2 className="font-display text-xl font-semibold text-blue-navy">
+              <h2 className="title-block">
                 {t.listing.description}
               </h2>
               <div className="mt-3 rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
@@ -253,7 +253,7 @@ export function CarDetailView({ car }: { car: Car }) {
             </section>
 
             <section className="animate-rise rounded-2xl bg-white p-5 ring-1 ring-line sm:p-6">
-              <h2 className="font-display text-xl font-semibold text-blue-navy">
+              <h2 className="title-block">
                 {t.listing.seller}
               </h2>
               <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -278,7 +278,7 @@ export function CarDetailView({ car }: { car: Car }) {
                   </a>
                   <a
                     href={mailHref}
-                    className="inline-flex w-full items-center justify-center rounded-full border border-line px-4 py-3 text-sm font-semibold transition hover:bg-paper-deep"
+                    className="btn-secondary w-full px-4 py-3 text-sm"
                   >
                     {t.listing.email}
                   </a>
@@ -291,12 +291,12 @@ export function CarDetailView({ car }: { car: Car }) {
           </div>
 
           <aside className="hidden lg:sticky lg:top-24 lg:block">
-            <div className="animate-slide space-y-4 rounded-2xl bg-white p-5 ring-1 ring-line">
+            <div className="animate-slide space-y-4 rounded-2xl bg-white p-5 shadow-soft ring-1 ring-line">
               <div className="rounded-2xl bg-blue-soft px-4 py-3">
                 <p className="text-[11px] font-semibold tracking-wide text-blue-deep uppercase">
                   {t.listing.askingPrice}
                 </p>
-                <p className="mt-0.5 font-display text-3xl font-bold tracking-tight text-blue-deep">
+                <p className="tabular mt-0.5 font-display text-3xl font-bold tracking-tight text-blue-deep">
                   {price}
                 </p>
                 {car.price > 0 && (
@@ -339,7 +339,7 @@ export function CarDetailView({ car }: { car: Car }) {
                 </a>
                 <a
                   href={mailHref}
-                  className="inline-flex w-full items-center justify-center rounded-full border border-line px-4 py-3 text-sm font-semibold transition hover:bg-paper-deep"
+                  className="btn-secondary w-full px-4 py-3 text-sm"
                 >
                   {t.listing.sendEmail}
                 </a>
@@ -361,11 +361,11 @@ export function CarDetailView({ car }: { car: Car }) {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 p-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/90 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.18)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-muted">{car.make}</p>
-            <p className="truncate font-display text-base font-bold text-blue-deep">
+            <p className="tabular truncate font-display text-base font-bold text-blue-deep">
               {price}
             </p>
           </div>
@@ -374,7 +374,7 @@ export function CarDetailView({ car }: { car: Car }) {
           </a>
           <a
             href={mailHref}
-            className="inline-flex shrink-0 items-center justify-center rounded-full border border-line px-4 py-3 text-sm font-semibold"
+            className="btn-secondary shrink-0 px-4 py-3 text-sm"
           >
             {t.listing.email}
           </a>
@@ -393,7 +393,7 @@ function SpecBlock({
 }) {
   return (
     <section className="animate-rise">
-      <h2 className="font-display text-xl font-semibold text-blue-navy">
+      <h2 className="title-block">
         {title}
       </h2>
       <dl className="mt-3 divide-y divide-line overflow-hidden rounded-2xl bg-white ring-1 ring-line">
@@ -403,7 +403,7 @@ function SpecBlock({
             className="flex items-baseline justify-between gap-4 px-4 py-3.5"
           >
             <dt className="text-sm text-muted">{row.label}</dt>
-            <dd className="text-right text-sm font-semibold text-ink">
+            <dd className="tabular text-right text-sm font-semibold text-ink">
               {row.value}
             </dd>
           </div>

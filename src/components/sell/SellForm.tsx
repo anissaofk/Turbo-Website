@@ -8,19 +8,25 @@ import { useT } from "@/i18n/LanguageProvider";
 export function SellForm() {
   const t = useT();
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+    // Démo : simule l'envoi au serveur
+    setSending(true);
+    window.setTimeout(() => {
+      setSending(false);
+      setSubmitted(true);
+    }, 700);
   }
 
   if (submitted) {
     return (
       <div className="card-soft animate-rise p-8 sm:p-10">
-        <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">
+        <p className="eyebrow">
           {t.sell.received}
         </p>
-        <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight">
+        <h2 className="mt-3 title-section">
           {t.sell.thanks}
         </h2>
         <p className="mt-3 max-w-lg text-muted">{t.sell.demoNote}</p>
@@ -42,7 +48,7 @@ export function SellForm() {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block sm:col-span-2">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.category}
           </span>
           <select name="category" required className="field" defaultValue="">
@@ -57,7 +63,7 @@ export function SellForm() {
           </select>
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.make}
           </span>
           <select name="make" required className="field" defaultValue="">
@@ -72,7 +78,7 @@ export function SellForm() {
           </select>
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.model}
           </span>
           <input
@@ -83,7 +89,7 @@ export function SellForm() {
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.year}
           </span>
           <input
@@ -96,37 +102,37 @@ export function SellForm() {
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.price}
           </span>
           <input name="price" type="number" min={0} className="field" />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.monthly}
           </span>
           <input name="monthly" type="number" min={0} className="field" />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.downPayment}
           </span>
           <input name="downPayment" type="number" min={0} className="field" />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.mileage}
           </span>
           <input name="mileage" type="number" min={0} className="field" />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.city}
           </span>
           <input name="city" required className="field" placeholder="Montréal" />
         </label>
         <label className="block sm:col-span-2">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.description}
           </span>
           <textarea
@@ -138,21 +144,25 @@ export function SellForm() {
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.yourName}
           </span>
           <input name="sellerName" required className="field" />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+          <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
             {t.sell.phone}
           </span>
           <input name="phone" required className="field" type="tel" />
         </label>
       </div>
 
-      <button type="submit" className="btn-primary mt-6 w-full sm:w-auto">
-        {t.sell.submit}
+      <button
+        type="submit"
+        className="btn-primary mt-6 w-full sm:w-auto"
+        aria-busy={sending}
+      >
+        <span>{t.sell.submit}</span>
       </button>
     </form>
   );

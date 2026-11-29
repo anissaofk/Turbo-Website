@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import {
   IconCalendar,
   IconCar,
   IconHome,
+  IconPlus,
   IconSwap,
   IconTag,
   IconUser,
@@ -18,15 +19,63 @@ import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { useT } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
 
+/*
+ * Catégorie active (?category=…) partagée via un mini-store.
+ * useSearchParams impose un <Suspense> ; si tout l'en-tête était dedans, il
+ * s'hydraterait APRÈS le changement de langue → erreur d'hydratation.
+ * Seul ce petit composant invisible est donc dans le <Suspense>.
+ */
+const categoryStore = {
+  value: null as string | null,
+  listeners: new Set<() => void>(),
+};
+
+function subscribeCategory(listener: () => void) {
+  categoryStore.listeners.add(listener);
+  return () => {
+    categoryStore.listeners.delete(listener);
+  };
+}
+
+function getCategory() {
+  return categoryStore.value;
+}
+
+function getServerCategory() {
+  return null;
+}
+
+function ActiveCategorySync() {
+  const category = useSearchParams().get("category");
+  useEffect(() => {
+    categoryStore.value = category;
+    categoryStore.listeners.forEach((listener) => listener());
+  }, [category]);
+  return null;
+}
+
 export function Header() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
-  const activeCategory = searchParams.get("category");
+  const [scrolled, setScrolled] = useState(false);
+  const activeCategory = useSyncExternalStore(
+    subscribeCategory,
+    getCategory,
+    getServerCategory,
+  );
   const t = useT();
 
+  // Ombre légère dès qu'on a défilé
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 4);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const nav = [
-    { href: "/", label: t.nav.home, icon: IconHome, exact: true },
     {
       href: "/search?category=buy",
       label: t.nav.buy,
@@ -56,7 +105,7 @@ export function Header() {
     },
   ];
 
-  function active(href: string, exact?: boolean, category?: string) {
+  function active(href: string, category?: string) {
     if (category === "buy") {
       return (
         pathname.startsWith("/search") &&
@@ -65,98 +114,170 @@ export function Header() {
           activeCategory === "usage")
       );
     }
-    if (category) {
-      return pathname.startsWith("/search") && activeCategory === category;
-    }
-    if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <header
+      className={cn(
+        "sticky top-0 z-50 border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,box-shadow,border-color] duration-300",
+        scrolled
+          ? "border-line/90 bg-white/90 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.18)]"
+          : "border-line/60 bg-white/80",
+      )}
+    >
+      <Suspense fallback={null}>
+        <ActiveCategorySync />
+      </Suspense>
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex shrink-0 items-center"
+          aria-label="Autiva"
+          className="flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-80"
           onClick={() => setOpen(false)}
         >
           <AutivaLogo size="md" />
         </Link>
 
-        <nav className="hidden items-center gap-1 xl:flex">
+        <nav className="hidden min-w-0 items-center gap-0.5 xl:flex">
           {nav.map((item) => {
-            const Icon = item.icon;
-            const isActive = active(
-              item.href,
-              item.exact,
-              "category" in item ? item.category : undefined,
-            );
+            const isActive = active(item.href, item.category);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium transition",
+                  "nav-link relative rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap transition-colors duration-200",
                   isActive
-                    ? "bg-blue-soft text-blue-deep"
-                    : "text-ink-soft hover:bg-blue-tint hover:text-blue-deep",
+                    ? "font-semibold text-blue-deep"
+                    : "font-medium text-ink-soft hover:bg-paper-deep hover:text-ink",
                 )}
               >
-                <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/sell"
+            className="btn-primary h-10 min-h-0 px-3.5 text-[13.5px] whitespace-nowrap sm:px-4"
+            aria-label={t.nav.publish}
+          >
+            <IconPlus className="h-4 w-4" strokeWidth={2.4} />
+            <span className="hidden sm:inline 2xl:hidden">
+              {t.nav.publishShort}
+            </span>
+            <span className="hidden 2xl:inline">{t.nav.publish}</span>
+          </Link>
+
+          <span aria-hidden className="mx-1 hidden h-6 w-px bg-line sm:block" />
+
           <LanguageSwitcher />
           <button
             type="button"
             aria-label={t.nav.profile}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-blue-tint text-blue-deep"
+            className="btn-icon hidden sm:inline-flex"
           >
-            <IconUser className="h-4 w-4" />
+            <IconUser className="h-[18px] w-[18px]" />
           </button>
           <button
             type="button"
-            className="xl:hidden"
+            className="btn-icon flex-col gap-1.5 xl:hidden"
             aria-expanded={open}
             aria-label={t.nav.menu}
             onClick={() => setOpen((v) => !v)}
           >
-            <span className="block h-0.5 w-6 bg-blue-navy" />
-            <span className="mt-1.5 block h-0.5 w-6 bg-blue-navy" />
+            <span
+              className={cn(
+                "block h-0.5 w-[18px] rounded-full bg-blue-navy transition-transform duration-200",
+                open && "translate-y-1 rotate-45",
+              )}
+            />
+            <span
+              className={cn(
+                "block h-0.5 w-[18px] rounded-full bg-blue-navy transition-transform duration-200",
+                open && "-translate-y-1 -rotate-45",
+              )}
+            />
           </button>
         </div>
       </div>
 
       {open && (
-        <div className="border-t border-line bg-white px-4 py-4 xl:hidden">
-          <div className="mb-3 flex items-center justify-between px-1">
-            <span className="text-xs font-semibold tracking-wide text-muted uppercase">
+        <div className="animate-fade border-t border-line bg-white px-4 pt-3 pb-5 shadow-soft xl:hidden">
+          <div className="flex flex-col gap-0.5">
+            <MobileLink
+              href="/"
+              label={t.nav.home}
+              icon={IconHome}
+              active={pathname === "/"}
+              onNavigate={() => setOpen(false)}
+            />
+            {nav.map((item) => (
+              <MobileLink
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                icon={item.icon}
+                active={active(item.href, item.category)}
+                onNavigate={() => setOpen(false)}
+              />
+            ))}
+          </div>
+
+          <Link
+            href="/sell"
+            onClick={() => setOpen(false)}
+            className="btn-primary mt-4 w-full"
+          >
+            <IconPlus className="h-4 w-4" strokeWidth={2.4} />
+            {t.nav.publish}
+          </Link>
+
+          <div className="mt-4 flex items-center justify-between border-t border-line px-1 pt-4">
+            <span className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
               {t.nav.language}
             </span>
             <LanguageSwitcher />
           </div>
-          <div className="flex flex-col gap-1">
-            {nav.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-soft hover:bg-blue-soft"
-                  onClick={() => setOpen(false)}
-                >
-                  <Icon className="h-4 w-4 text-blue" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
         </div>
       )}
     </header>
+  );
+}
+
+function MobileLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  onNavigate,
+}: {
+  href: string;
+  label: string;
+  icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactNode;
+  active: boolean;
+  onNavigate: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] transition-colors",
+        active
+          ? "bg-blue-soft font-semibold text-blue-deep"
+          : "font-medium text-ink-soft hover:bg-paper-deep hover:text-ink",
+      )}
+    >
+      <Icon
+        className={cn("h-[18px] w-[18px]", active ? "text-blue" : "text-muted")}
+      />
+      {label}
+    </Link>
   );
 }

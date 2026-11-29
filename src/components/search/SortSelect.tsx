@@ -22,7 +22,7 @@ export function SortSelect() {
       <select
         value={current}
         onChange={(event) => onChange(event.target.value)}
-        className="field w-auto min-w-[12rem] py-2"
+        className="field w-auto min-h-10 min-w-[12rem] py-2 text-sm"
       >
         <option value="newest">{t.search.sortNewest}</option>
         <option value="oldest">{t.search.sortOldest}</option>

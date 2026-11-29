@@ -31,6 +31,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
+      data-scroll-behavior="smooth"
       className={`${body.variable} ${display.variable} h-full antialiased`}
       suppressHydrationWarning
     >

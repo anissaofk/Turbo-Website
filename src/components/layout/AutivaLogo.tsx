@@ -4,13 +4,14 @@ type AutivaLogoProps = {
   className?: string;
   variant?: "light" | "dark";
   showWordmark?: boolean;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 };
 
 const sizes = {
+  xs: { mark: 16, text: "text-sm" },
   sm: { mark: 30, text: "text-lg" },
-  md: { mark: 38, text: "text-xl" },
-  lg: { mark: 46, text: "text-2xl" },
+  md: { mark: 40, text: "text-[1.4rem]" },
+  lg: { mark: 48, text: "text-[1.75rem]" },
 };
 
 /**
@@ -28,7 +29,7 @@ export function AutivaLogo({
   const gradId = `autiva-a-${size}-${variant}`;
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-2", className)}>
       <svg
         width={dim.mark}
         height={dim.mark}
@@ -88,7 +89,7 @@ export function AutivaLogo({
       {showWordmark && (
         <span
           className={cn(
-            "font-display font-extrabold tracking-[-0.04em]",
+            "font-display leading-none font-extrabold tracking-[-0.01em]",
             dim.text,
             isDark ? "text-white" : "text-blue-navy",
           )}

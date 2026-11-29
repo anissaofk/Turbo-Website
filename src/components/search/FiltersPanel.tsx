@@ -1,6 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Form from "next/form";
+import { useFormStatus } from "react-dom";
+import Link from "next/link";
 import { getCommonFeatures, getMakes } from "@/data/cars";
 import { getSearchableCategories } from "@/data/categories";
 import { RADIUS_OPTIONS_KM } from "@/data/geo";
@@ -55,7 +58,7 @@ const seatOptions = [2, 4, 5, 7];
 
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="mb-1.5 block text-xs font-semibold tracking-wide text-muted uppercase">
+    <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
       {children}
     </span>
   );
@@ -73,13 +76,9 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
   ];
 
   return (
-    <form
-      action="/search"
-      method="get"
-      className="card-soft animate-rise space-y-5 p-5"
-    >
+    <Form action="/search" className="card-soft animate-rise space-y-5 p-5">
       <div>
-        <p className="font-display text-lg font-semibold">
+        <p className="font-display text-lg font-semibold text-blue-navy">
           {t.search.detailedTitle}
         </p>
         <p className="mt-1 text-sm text-muted">{t.search.detailedSubtitle}</p>
@@ -135,7 +134,7 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
 
       <div className="space-y-2">
         <input type="hidden" name="excludeDamaged" value="0" />
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
           <input
             type="checkbox"
             name="excludeDamaged"
@@ -144,7 +143,7 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
           />
           {t.search.excludeDamagedFull}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
           <input
             type="checkbox"
             name="certified"
@@ -451,8 +450,8 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
         />
       </label>
 
-      <div className="space-y-2 border-t border-line pt-4">
-        <label className="flex items-center gap-2 text-sm">
+      <div className="space-y-2.5 border-t border-line pt-4">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
           <input
             type="checkbox"
             name="sporty"
@@ -461,7 +460,7 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
           />
           {t.search.sporty}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
           <input
             type="checkbox"
             name="reliable"
@@ -470,7 +469,7 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
           />
           {t.search.reliableFull}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
           <input
             type="checkbox"
             name="offer"
@@ -484,16 +483,21 @@ export function FiltersPanel({ filters }: { filters: CarFilters }) {
       <input type="hidden" name="sort" value={filters.sort ?? "newest"} />
 
       <div className="flex gap-2 pt-1">
-        <button type="submit" className="btn-primary flex-1 text-sm">
-          {t.search.apply}
-        </button>
-        <a
-          href="/search"
-          className="inline-flex flex-1 items-center justify-center border border-line px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper-deep"
-        >
+        <ApplyButton label={t.search.apply} />
+        <Link href="/search" className="btn-secondary flex-1 px-3 text-sm">
           {t.search.reset}
-        </a>
+        </Link>
       </div>
-    </form>
+    </Form>
+  );
+}
+
+/** Bouton « Appliquer » : indicateur de chargement pendant la navigation. */
+function ApplyButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="btn-primary flex-1 text-sm" aria-busy={pending}>
+      <span>{label}</span>
+    </button>
   );
 }

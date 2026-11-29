@@ -57,7 +57,7 @@ export function ListingGallery({
               type="button"
               aria-label={t.gallery.prev}
               onClick={() => go(-1)}
-              className="absolute top-1/2 left-2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-blue-navy shadow"
+              className="btn-icon is-glass absolute top-1/2 left-2 z-10 h-9 w-9 -translate-y-1/2"
             >
               <Chevron side="left" />
             </button>
@@ -65,7 +65,7 @@ export function ListingGallery({
               type="button"
               aria-label={t.gallery.next}
               onClick={() => go(1)}
-              className="absolute top-1/2 right-2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-blue-navy shadow"
+              className="btn-icon is-glass absolute top-1/2 right-2 z-10 h-9 w-9 -translate-y-1/2"
             >
               <Chevron side="right" />
             </button>
@@ -224,14 +224,14 @@ function Lightbox({
                 setZoomed(true);
               }
             }}
-            className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold"
+            className="btn-icon is-dark h-9 w-auto px-3.5 text-sm"
           >
             {zoomed ? t.gallery.reduce : t.gallery.zoom}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-lg leading-none"
+            className="btn-icon is-dark h-9 w-9 text-lg leading-none"
             aria-label={t.gallery.close}
           >
             ×
@@ -245,7 +245,7 @@ function Lightbox({
             <button
               type="button"
               aria-label={t.gallery.prev}
-              className="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white"
+              className="btn-icon is-dark absolute left-2 z-10"
               onClick={() => onIndexChange((index - 1 + count) % count)}
             >
               <Chevron side="left" />
@@ -253,7 +253,7 @@ function Lightbox({
             <button
               type="button"
               aria-label={t.gallery.next}
-              className="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white"
+              className="btn-icon is-dark absolute right-2 z-10"
               onClick={() => onIndexChange((index + 1) % count)}
             >
               <Chevron side="right" />
