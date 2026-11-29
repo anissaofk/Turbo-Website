@@ -6,7 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -29,6 +29,17 @@ type LanguageContextValue = {
   t: Dictionary;
 };
 
+const LOCALE_EVENT = "autiva:locale";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(LOCALE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(LOCALE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({
@@ -39,48 +50,36 @@ export function LanguageProvider({
   initialLocale?: Locale;
 }) {
   const start = isLocale(initialLocale) ? initialLocale : "fr";
-  const [locale, setLocaleState] = useState<Locale>(start);
+
+  // Langue lue depuis localStorage (ou le navigateur) côté client ; le rendu
+  // serveur et l'hydratation utilisent `start`, ce qui évite le mismatch SSR.
+  const getSnapshot = useCallback((): Locale => {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (isLocale(stored)) return stored;
+    } catch {
+      /* ignore */
+    }
+    if (start === "fr") {
+      const browser = navigator.language.slice(0, 2).toLowerCase();
+      if (isLocale(browser)) return browser;
+    }
+    return start;
+  }, [start]);
+
+  const locale = useSyncExternalStore(subscribe, getSnapshot, () => start);
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
       /* ignore */
     }
-    writeCookie(next);
-    document.documentElement.lang = next;
-  }, []);
-
-  // Migre localStorage → cookie après hydratation (évite le mismatch SSR)
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (isLocale(stored) && stored !== start) {
-        setLocale(stored);
-        return;
-      }
-      if (!isLocale(stored) && start === "fr") {
-        const browser = navigator.language.slice(0, 2).toLowerCase();
-        if (isLocale(browser) && browser !== "fr") {
-          setLocale(browser);
-          return;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-    document.documentElement.lang = start;
-    writeCookie(start);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    window.dispatchEvent(new Event(LOCALE_EVENT));
   }, []);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, locale);
-    } catch {
-      /* ignore */
-    }
+    writeCookie(locale);
     document.documentElement.lang = locale;
   }, [locale]);
 

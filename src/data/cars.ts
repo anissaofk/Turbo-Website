@@ -2269,10 +2269,6 @@ export function getCarsByCategory(category: Car["category"]): Car[] {
 
 export { getAllMakes as getMakes } from "./makes";
 
-export function getLocations(): string[] {
-  return [...new Set(cars.map((car) => car.location))].sort();
-}
-
 export function getCommonFeatures(): string[] {
   const counts = new Map<string, number>();
   for (const car of cars) {

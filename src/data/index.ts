@@ -3,7 +3,6 @@ export {
   getCarById,
   getCarsByCategory,
   getFeaturedCars,
-  getLocations,
   getMakes,
 } from "./cars";
 export { categories, getCategory } from "./categories";

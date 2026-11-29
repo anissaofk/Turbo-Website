@@ -1,13 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
 
@@ -144,14 +138,14 @@ function Lightbox({
     moved: boolean;
   } | null>(null);
 
-  const resetView = useEffectEvent(() => {
+  // Réinitialise le zoom quand on change de photo (ajustement pendant le rendu,
+  // sans effet : https://react.dev/learn/you-might-not-need-an-effect)
+  const [viewIndex, setViewIndex] = useState(index);
+  if (viewIndex !== index) {
+    setViewIndex(index);
     setZoomed(false);
     setOffset({ x: 0, y: 0 });
-  });
-
-  useEffect(() => {
-    resetView();
-  }, [index]);
+  }
 
   useEffect(() => {
     const prev = document.body.style.overflow;
