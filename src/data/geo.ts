@@ -34,7 +34,8 @@ export const POSTAL_PREFIX_COORDS: Record<string, GeoPoint> = {
   J1: CITY_COORDS.Sherbrooke,
 };
 
-export const RADIUS_OPTIONS_KM = [5, 10, 25, 50, 100, 200] as const;
+/** Rayons proposés en km — 0 = partout au pays (pas de filtre de distance) */
+export const RADIUS_OPTIONS_KM = [50, 100, 250, 500, 1000, 0] as const;
 
 export function normalizePostalCode(value: string): string {
   return value.replace(/\s+/g, "").toUpperCase();
@@ -64,6 +65,34 @@ export function distanceKm(a: GeoPoint, b: GeoPoint): number {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** FSA représentatif par ville (repli si le géocodage inverse échoue) */
+const CITY_FSA: Record<string, string> = {
+  Montréal: "H3B",
+  Laval: "H7N",
+  Longueuil: "J4K",
+  Québec: "G1R",
+  Gatineau: "J8X",
+  Verdun: "H4G",
+  Sherbrooke: "J1H",
+  Brossard: "J4W",
+  Westmount: "H3Z",
+  "Mont-Royal": "H3R",
+};
+
+/** FSA de la ville connue la plus proche d'un point */
+export function nearestFsa(point: GeoPoint): string {
+  let best = "H3B";
+  let bestDist = Infinity;
+  for (const [city, coords] of Object.entries(CITY_COORDS)) {
+    const d = distanceKm(point, coords);
+    if (d < bestDist && CITY_FSA[city]) {
+      bestDist = d;
+      best = CITY_FSA[city];
+    }
+  }
+  return best;
 }
 
 export function formatPostalInput(value: string): string {

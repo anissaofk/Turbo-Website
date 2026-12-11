@@ -1,5 +1,47 @@
 import { MAKES } from "@/data/makes";
-import type { FuelType, ListingCategory, SmartIntent } from "@/types";
+import type {
+  FuelType,
+  ListingCategory,
+  MakeOrigin,
+  SmartIntent,
+} from "@/types";
+
+/** Constructeurs par pays d'origine */
+export const MAKES_BY_ORIGIN: Record<MakeOrigin, string[]> = {
+  allemande: ["Audi", "BMW", "Mercedes-Benz", "Porsche", "Volkswagen", "Smart"],
+  japonaise: [
+    "Acura", "Honda", "Infiniti", "Lexus", "Mazda", "Mitsubishi", "Nissan",
+    "Subaru", "Suzuki", "Toyota",
+  ],
+  americaine: [
+    "Buick", "Cadillac", "Chevrolet", "Chrysler", "Dodge", "Ford", "GMC",
+    "Jeep", "Lincoln", "RAM", "Tesla", "Rivian", "Lucid",
+  ],
+  coreenne: ["Genesis", "Hyundai", "Kia"],
+  italienne: ["Alfa Romeo", "Ferrari", "Fiat", "Lamborghini", "Maserati"],
+  britannique: [
+    "Aston Martin", "Bentley", "Jaguar", "Land Rover", "Lotus", "McLaren",
+    "MINI", "Rolls-Royce",
+  ],
+  suedoise: ["Polestar", "Volvo"],
+};
+
+const ORIGIN_WORDS: [MakeOrigin, RegExp][] = [
+  ["allemande", /allemand|german/],
+  ["japonaise", /japonais|japanese/],
+  ["americaine", /américain|americain|american/],
+  ["coreenne", /coréen|coreen|korean/],
+  ["italienne", /italien|italian/],
+  ["britannique", /britannique|anglais|british/],
+  ["suedoise", /suédois|suedois|swedish/],
+];
+
+/** « 40 000 », « 40,000 » ou « 40k » → 40000 */
+function toNumber(raw: string): number {
+  const k = /k$/i.test(raw.trim());
+  const n = Number(raw.replace(/k$/i, "").replace(/[\s,.]/g, ""));
+  return k ? n * 1000 : n;
+}
 
 /** Alias → nom affiché (AutoHebdo) */
 const MAKE_ALIASES: Record<string, string> = {
@@ -30,10 +72,46 @@ const MAKE_ALIASES: Record<string, string> = {
  * Ex. : « Je veux une sportive fiable à moins de 700 $ par mois, sans mise de fonds »
  */
 export function parseSmartIntent(raw: string): SmartIntent {
-  const text = raw.trim().toLowerCase();
+  let text = raw.trim().toLowerCase().replace(/\u00a0|\u202f/g, " ");
   const intent: SmartIntent = { raw: raw.trim() };
 
   if (!text) return intent;
+
+  const NUM = "(\\d[\\d\\s,.]*k?)";
+
+  // Puissance : « plus de 300 chevaux », « 300 ch+ », « over 300 hp »
+  const power = text.match(
+    new RegExp(`(?:plus de|au moins|minimum|over|more than|at least|>)?\\s*${NUM}\\s*(?:chevaux|ch\\b|cv\\b|hp\\b)`),
+  );
+  if (power) {
+    intent.powerMin = toNumber(power[1]);
+    text = text.replace(power[0], " ");
+  }
+
+  // Kilométrage : « moins de 80 000 km », « under 80,000 km »
+  const km = text.match(
+    new RegExp(`(?:moins de|sous|max(?:imum)?|under|less than|<)?\\s*${NUM}\\s*(?:km|kilom[eè]tres?)`),
+  );
+  if (km) {
+    intent.mileageMax = toNumber(km[1]);
+    text = text.replace(km[0], " ");
+  }
+
+  // Année minimale : « 2020 ou plus récent », « après 2019 », « depuis 2021 »
+  const yearAfter = text.match(/(?:après|apres|after|newer than)\s*((?:19|20)\d{2})/);
+  const yearFrom = text.match(
+    /(?:depuis|à partir de|a partir de|from)\s*((?:19|20)\d{2})|((?:19|20)\d{2})\s*(?:ou plus récent|ou plus recent|et plus|or newer|\+)/,
+  );
+  if (yearAfter) intent.yearMin = Number(yearAfter[1]) + 1;
+  else if (yearFrom) intent.yearMin = Number(yearFrom[1] || yearFrom[2]);
+
+  // Origine : « allemande », « japonaise »…
+  for (const [origin, re] of ORIGIN_WORDS) {
+    if (re.test(text)) {
+      intent.origin = origin;
+      break;
+    }
+  }
 
   // Paiement mensuel : 700$/mois, moins de 700, sous 700 par mois
   const monthly =
@@ -44,17 +122,17 @@ export function parseSmartIntent(raw: string): SmartIntent {
     text.match(/(\d[\d\s]*)\s*\$\s*(?:mensuel(?:le)?|\/mo)/);
 
   if (monthly) {
-    intent.monthlyMax = Number(monthly[1].replace(/\s/g, ""));
+    intent.monthlyMax = toNumber(monthly[1]);
   }
 
   // Prix d'achat plafond
   const price =
     text.match(
-      /(?:moins de|sous|max(?:imum)?|jusqu['’]à)\s*(\d[\d\s]*)\s*\$?(?!\s*(?:par\s+)?mois)/,
-    ) || text.match(/budget\s*(?:de\s*)?(\d[\d\s]*)/);
+      /(?:moins de|sous|max(?:imum)?|jusqu['’]à|under|less than)\s*\$?\s*(\d[\d\s,.]*k?)\s*\$?(?!\s*(?:par\s+)?mois)/,
+    ) || text.match(/budget\s*(?:de\s*|of\s*)?\$?\s*(\d[\d\s,.]*k?)/);
 
   if (price && !intent.monthlyMax) {
-    const value = Number(price[1].replace(/\s/g, ""));
+    const value = toNumber(price[1]);
     if (value >= 1000) intent.priceMax = value;
   }
 
@@ -90,12 +168,15 @@ export function parseSmartIntent(raw: string): SmartIntent {
   else if (/essence|petrol|gazoline|gas\b/.test(text)) intent.fuel = "Essence";
 
   // Carrosserie
-  if (/vus|suv|crossover/.test(text)) intent.bodyType = "VUS";
+  if (/pick-?up|camionnette|truck/.test(text)) intent.bodyType = "Pick-up";
+  else if (/minifourgonnette|fourgonnette|minivan/.test(text)) {
+    intent.bodyType = "Minifourgonnette";
+  } else if (/vus|suv|crossover/.test(text)) intent.bodyType = "VUS";
   else if (/berline|sedan/.test(text)) intent.bodyType = "Berline";
   else if (/familiale|break|wagon/.test(text)) intent.bodyType = "Familiale";
   else if (/cabriolet|convertible/.test(text)) intent.bodyType = "Cabriolet";
   else if (/compacte|hatch/.test(text)) intent.bodyType = "Compacte";
-  else if (intent.sporty) intent.bodyType = "Sportive";
+  else if (/coupé|coupe/.test(text)) intent.bodyType = "Coupé";
 
   // Catégorie
   if (/reprise de bail|lease take|lease|bail/.test(text)) {
@@ -147,7 +228,11 @@ export function intentToQuery(intent: SmartIntent): Record<string, string> {
   if (intent.bodyType) q.bodyType = intent.bodyType;
   if (intent.category) q.category = intent.category;
   if (intent.make) q.make = intent.make;
-  q.sort = "monthly-asc";
+  if (intent.powerMin != null) q.powerMin = String(intent.powerMin);
+  if (intent.mileageMax != null) q.mileageMax = String(intent.mileageMax);
+  if (intent.yearMin != null) q.yearMin = String(intent.yearMin);
+  if (intent.origin && !intent.make) q.origin = intent.origin;
+  q.sort = intent.monthlyMax != null ? "monthly-asc" : "newest";
   return q;
 }
 
@@ -167,9 +252,25 @@ export function describeIntent(intent: SmartIntent): string[] {
   if (intent.fuel) chips.push(intent.fuel);
   if (intent.bodyType && !intent.sporty) chips.push(intent.bodyType);
   if (intent.make) chips.push(intent.make);
-  if (intent.priceMax != null) chips.push(`≤ ${intent.priceMax} $`);
+  if (intent.origin && !intent.make) chips.push(ORIGIN_LABELS[intent.origin]);
+  if (intent.priceMax != null) chips.push(`≤ ${fmt(intent.priceMax)} $`);
+  if (intent.powerMin != null) chips.push(`≥ ${intent.powerMin} ch`);
+  if (intent.mileageMax != null) chips.push(`≤ ${fmt(intent.mileageMax)} km`);
+  if (intent.yearMin != null) chips.push(`${intent.yearMin} et +`);
   return chips;
 }
+
+const fmt = (n: number) => new Intl.NumberFormat("fr-CA").format(n);
+
+const ORIGIN_LABELS: Record<MakeOrigin, string> = {
+  allemande: "Marque allemande",
+  japonaise: "Marque japonaise",
+  americaine: "Marque américaine",
+  coreenne: "Marque coréenne",
+  italienne: "Marque italienne",
+  britannique: "Marque britannique",
+  suedoise: "Marque suédoise",
+};
 
 function labelCategory(category: ListingCategory | "buy"): string {
   const map: Record<ListingCategory | "buy", string> = {

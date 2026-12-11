@@ -243,6 +243,9 @@ function serialize(value, indent = 0) {
 }
 
 const helpers = `
+/** Toutes les annonces, tous concessionnaires confondus */
+export const cars: Car[] = [...autoHmCars, ...autoLavalCars, ...alixCars];
+
 export function getCarById(id: string): Car | undefined {
   return cars.find((car) => car.id === id);
 }
@@ -275,9 +278,11 @@ export function getCommonFeatures(): string[] {
 `;
 
 const out = `import type { Car } from "@/types";
+import { alixCars } from "./cars-alix";
+import { autoLavalCars } from "./cars-autolaval";
 
 /** Inventaire Financement Auto HM (occasion) — financementautohm.com/fr/occasion */
-export const cars: Car[] = ${serialize(cars)};
+const autoHmCars: Car[] = ${serialize(cars)};
 ${helpers}`;
 
 fs.writeFileSync("c:/github/Turbo-Website/src/data/cars.ts", out, "utf8");

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import {
   IconCalendar,
   IconCar,
+  IconHeart,
   IconHome,
   IconPlus,
   IconSwap,
@@ -17,6 +18,7 @@ import {
 import { AutivaLogo } from "@/components/layout/AutivaLogo";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { useT } from "@/i18n/LanguageProvider";
+import { useFavorites } from "@/lib/garage";
 import { cn } from "@/lib/utils";
 
 /*
@@ -64,6 +66,7 @@ export function Header() {
     getServerCategory,
   );
   const t = useT();
+  const favorites = useFavorites();
 
   // Ombre légère dès qu'on a défilé
   useEffect(() => {
@@ -129,17 +132,17 @@ export function Header() {
       <Suspense fallback={null}>
         <ActiveCategorySync />
       </Suspense>
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[70px] max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           aria-label="Autiva"
           className="flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-80"
           onClick={() => setOpen(false)}
         >
-          <AutivaLogo size="md" />
+          <AutivaLogo size="lg" />
         </Link>
 
-        <nav className="hidden min-w-0 items-center gap-0.5 xl:flex">
+        <nav className="hidden min-w-0 items-center gap-1 xl:flex">
           {nav.map((item) => {
             const isActive = active(item.href, item.category);
             return (
@@ -148,10 +151,10 @@ export function Header() {
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "nav-link relative rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap transition-colors duration-200",
+                  "nav-link relative rounded-full px-3.5 py-2 text-[14px] whitespace-nowrap transition-colors duration-200",
                   isActive
                     ? "font-semibold text-blue-deep"
-                    : "font-medium text-ink-soft hover:bg-paper-deep hover:text-ink",
+                    : "font-semibold text-ink hover:text-blue-deep",
                 )}
               >
                 {item.label}
@@ -175,7 +178,22 @@ export function Header() {
 
           <span aria-hidden className="mx-1 hidden h-6 w-px bg-line sm:block" />
 
-          <LanguageSwitcher />
+          <div className="hidden sm:block">
+            <LanguageSwitcher />
+          </div>
+          <Link
+            href="/favoris"
+            aria-label={t.garage.favorites}
+            title={t.garage.favorites}
+            className="btn-icon relative"
+          >
+            <IconHeart className="h-[18px] w-[18px]" />
+            {favorites.ids.length > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] rounded-full bg-blue px-1 text-center text-[10px] leading-[18px] font-bold text-white">
+                {favorites.ids.length}
+              </span>
+            )}
+          </Link>
           <button
             type="button"
             aria-label={t.nav.profile}
@@ -226,6 +244,16 @@ export function Header() {
                 onNavigate={() => setOpen(false)}
               />
             ))}
+          </div>
+
+          <div className="mt-1 border-t border-line pt-1">
+            <MobileLink
+              href="/favoris"
+              label={t.garage.favTitle}
+              icon={IconHeart}
+              active={pathname === "/favoris"}
+              onNavigate={() => setOpen(false)}
+            />
           </div>
 
           <Link

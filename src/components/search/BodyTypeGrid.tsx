@@ -1,126 +1,229 @@
 "use client";
 
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { filterCars, parseFilters } from "@/data/filter";
 import { useT } from "@/i18n/LanguageProvider";
+import { publicAsset } from "@/lib/basePath";
+import type { BodyType } from "@/types";
 
-type Silhouette = {
-  body: string;
-  windows: string[];
-  wheels: [number, number];
+/**
+ * « Parcourir par catégorie » : rangée horizontale de cartes de taille fixe.
+ * Illustrations : public/images/body-types/<image>.webp (800 × 400, transparent).
+ *
+ * La disposition (rangée, largeurs, défilement) est en styles directs :
+ * elle ne dépend pas d'une feuille de style qui pourrait être en cache.
+ */
+const BODY_TYPES: {
+  id: BodyType;
+  labelKey:
+    | "suv"
+    | "pickup"
+    | "sedan"
+    | "hatch"
+    | "sport"
+    | "wagon"
+    | "convertible"
+    | "minivan";
+  image: string;
+}[] = [
+  { id: "VUS", labelKey: "suv", image: "suv" },
+  { id: "Pick-up", labelKey: "pickup", image: "pickup" },
+  { id: "Berline", labelKey: "sedan", image: "sedan" },
+  { id: "Compacte", labelKey: "hatch", image: "hatchback" },
+  { id: "Sportive", labelKey: "sport", image: "sports" },
+  { id: "Familiale", labelKey: "wagon", image: "wagon" },
+  { id: "Cabriolet", labelKey: "convertible", image: "convertible" },
+  { id: "Minifourgonnette", labelKey: "minivan", image: "minivan" },
+];
+
+const CARD_GAP = 16;
+
+const trackStyle: CSSProperties = {
+  display: "flex",
+  flexWrap: "nowrap",
+  gap: CARD_GAP,
+  overflowX: "auto",
+  scrollSnapType: "x mandatory",
+  scrollbarWidth: "none",
+  padding: "4px 2px 12px",
+  margin: "0 -2px",
 };
 
-/** Silhouettes de profil (viewBox 120 × 48, sol à y = 43). */
-const SILHOUETTES: Record<string, Silhouette> = {
-  VUS: {
-    body: "M8 36V24q0-4 4-5l12-2 10-11q2-2 6-2h53q5 0 7 4l4 11 5 2q4 1 4 6v9Z",
-    windows: ["M39 9l-9 9h32V9Z", "M66 9v9h34l-3-9Z"],
-    wheels: [30, 92],
-  },
-  Berline: {
-    body: "M6 36v-7q0-4 5-5l21-3 14-10q3-2 8-2h24q5 0 8 3l10 9 14 2q4 1 4 6v7Z",
-    windows: ["M50 12l-10 8h24v-8Z", "M68 12v8h23l-9-8Z"],
-    wheels: [28, 92],
-  },
-  Compacte: {
-    body: "M12 36v-8q0-4 5-5l13-2 12-10q3-2 8-2h36q6 0 8 5l5 11q2 2 2 6v5Z",
-    windows: ["M47 12l-9 8h24v-8Z", "M66 12v8h28l-4-8Z"],
-    wheels: [32, 86],
-  },
-  Sportive: {
-    body: "M4 36v-5q0-4 5-5l27-3 20-9q4-2 10-2h14q6 0 10 4l10 7 12 2q4 1 4 4v7Z",
-    windows: ["M62 15l-12 7h24v-7Z", "M78 15v7h17l-9-7Z"],
-    wheels: [26, 94],
-  },
-  Familiale: {
-    body: "M6 36v-7q0-4 5-5l19-3 12-10q3-2 8-2h54q5 0 6 5l2 10q2 2 2 6v6Z",
-    windows: ["M46 12l-10 8h26v-8Z", "M66 12v8h40l-1-8Z"],
-    wheels: [28, 92],
-  },
-  Cabriolet: {
-    body: "M6 36v-8q0-4 5-5l29-2 10-8h3l-7 8h64q4 1 4 5v10Z",
-    windows: [],
-    wheels: [28, 92],
-  },
+const cardStyle: CSSProperties = {
+  flex: "0 0 auto",
+  width: "clamp(160px, 42vw, 200px)",
+  height: 196,
+  scrollSnapAlign: "start",
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: 16,
 };
 
-const BODY_TYPES = [
-  { id: "VUS", labelKey: "suv" },
-  { id: "Berline", labelKey: "sedan" },
-  { id: "Compacte", labelKey: "hatch" },
-  { id: "Sportive", labelKey: "sport" },
-  { id: "Familiale", labelKey: "wagon" },
-  { id: "Cabriolet", labelKey: "convertible" },
-] as const;
+const imageBoxStyle: CSSProperties = {
+  height: 100,
+  width: "100%",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
 
-function CarSilhouette({ shape }: { shape: Silhouette }) {
+/** Paramètres de recherche d'une carte : les mêmes servent au lien et au compte. */
+function searchParamsFor(bodyType: BodyType) {
+  return { category: "buy", bodyType, sort: "newest" };
+}
+
+function Arrow({ direction }: { direction: "left" | "right" }) {
   return (
     <svg
-      viewBox="0 0 120 48"
-      className="body-card-car h-auto w-full max-w-[5.5rem]"
+      viewBox="0 0 24 24"
       aria-hidden
+      width="20"
+      height="20"
+      className="fill-none stroke-current stroke-2"
     >
-      <ellipse
-        className="body-card-shadow"
-        cx="60"
-        cy="44"
-        rx="50"
-        ry="2.5"
-        fill="currentColor"
-        opacity="0.12"
+      <path
+        d={direction === "left" ? "M15 18l-6-6 6-6" : "M9 6l6 6-6 6"}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path d={shape.body} fill="currentColor" />
-      {shape.windows.map((d) => (
-        <path key={d} d={d} fill="white" opacity="0.88" />
-      ))}
-      {shape.wheels.map((cx) => (
-        <g key={cx}>
-          <circle cx={cx} cy="36" r="8" fill="white" />
-          <circle cx={cx} cy="36" r="6" fill="currentColor" />
-          <circle cx={cx} cy="36" r="2.2" fill="white" opacity="0.9" />
-        </g>
-      ))}
     </svg>
   );
 }
 
 export function BodyTypeGrid() {
   const t = useT();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(true);
+
+  /** Nombre réel d'annonces par carrosserie, calculé comme la page de résultats */
+  const counts = useMemo(() => {
+    const result = {} as Record<BodyType, number>;
+    for (const { id } of BODY_TYPES) {
+      result[id] = filterCars(parseFilters(searchParamsFor(id))).length;
+    }
+    return result;
+  }, []);
+
+  const updateArrows = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateArrows();
+    const el = trackRef.current;
+    if (!el) return;
+    el.addEventListener("scroll", updateArrows, { passive: true });
+    window.addEventListener("resize", updateArrows);
+    return () => {
+      el.removeEventListener("scroll", updateArrows);
+      window.removeEventListener("resize", updateArrows);
+    };
+  }, [updateArrows]);
+
+  const scrollByCards = (dir: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const card = el.querySelector("a");
+    const step = card ? card.getBoundingClientRect().width + CARD_GAP : 216;
+    el.scrollBy({ left: dir * step * 2, behavior: "smooth" });
+  };
+
+  const navBtn =
+    "inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-blue-navy shadow-xs transition-colors duration-200 hover:border-blue hover:text-blue disabled:cursor-default disabled:opacity-35 disabled:hover:border-line disabled:hover:text-blue-navy";
 
   return (
     <section
       id="carrosseries"
       className="mx-auto max-w-[1400px] scroll-mt-20 px-4 pt-14 sm:px-6 lg:px-8"
     >
-      <p className="eyebrow">{t.home.bodyEyebrow}</p>
-      <h2 className="mt-1 title-section">
-        {t.home.bodyTitle}
-      </h2>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">{t.home.bodyEyebrow}</p>
+          <h2 className="mt-1 title-section">{t.home.bodyTitle}</h2>
+        </div>
+        <div className="hidden gap-2 md:flex">
+          <button
+            type="button"
+            onClick={() => scrollByCards(-1)}
+            disabled={!canPrev}
+            aria-label={t.home.bodyPrev}
+            className={navBtn}
+          >
+            <Arrow direction="left" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollByCards(1)}
+            disabled={!canNext}
+            aria-label={t.home.bodyNext}
+            className={navBtn}
+          >
+            <Arrow direction="right" />
+          </button>
+        </div>
+      </div>
 
-      <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-        {BODY_TYPES.map((item) => {
-          const params = new URLSearchParams({
-            category: "buy",
-            bodyType: item.id,
-            sort: "newest",
-          });
+      <div
+        ref={trackRef}
+        style={trackStyle}
+        className="mt-6 [&::-webkit-scrollbar]:hidden"
+      >
+        {BODY_TYPES.map((item, index) => {
+          const count = counts[item.id];
+          const params = new URLSearchParams(searchParamsFor(item.id));
           return (
             <Link
               key={item.id}
               href={`/search?${params.toString()}`}
-              className="body-card group"
+              style={cardStyle}
+              className="group border border-line bg-white p-3 shadow-xs transition-[border-color,box-shadow] duration-250 hover:border-blue/45 hover:shadow-md focus-visible:border-blue/45"
             >
-              <div className="flex h-12 items-end justify-center">
-                <CarSilhouette shape={SILHOUETTES[item.id]} />
+              <div style={imageBoxStyle}>
+                <Image
+                  src={publicAsset(`/images/body-types/${item.image}.webp`)}
+                  alt=""
+                  width={800}
+                  height={400}
+                  sizes="200px"
+                  priority={index < 6}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
+                  className="transition-transform duration-250 ease-out group-hover:scale-105"
+                />
               </div>
-              <p className="mt-3 inline-flex items-center gap-1 font-display text-[15px] font-semibold text-blue-navy transition-colors group-hover:text-blue-deep">
-                {t.home.bodyTypes[item.labelKey]}
+              <div className="mt-auto flex items-end justify-between gap-2 px-1 pb-1">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[15px] font-bold text-blue-navy">
+                    {t.home.bodyTypes[item.labelKey]}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {count.toLocaleString("fr-CA")}{" "}
+                    {count === 1 ? t.home.bodyListing : t.home.bodyListings}
+                  </p>
+                </div>
                 <span
                   aria-hidden
-                  className="-ml-1 w-0 overflow-hidden text-blue opacity-0 transition-all duration-300 group-hover:ml-0 group-hover:w-4 group-hover:opacity-100"
+                  className="shrink-0 text-blue transition-transform duration-250 ease-out group-hover:translate-x-1"
                 >
-                  →
+                  <Arrow direction="right" />
                 </span>
-              </p>
+              </div>
             </Link>
           );
         })}

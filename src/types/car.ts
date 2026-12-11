@@ -9,7 +9,9 @@ export type BodyType =
   | "Coupé"
   | "Familiale"
   | "Cabriolet"
-  | "Sportive";
+  | "Sportive"
+  | "Pick-up"
+  | "Minifourgonnette";
 
 export type Drivetrain =
   | "Traction avant"
@@ -20,10 +22,19 @@ export type Drivetrain =
 export type ColorFamily =
   | "Blanc"
   | "Noir"
-  | "Rouge"
-  | "Bleu"
   | "Gris"
+  | "Argent"
+  | "Bleu"
+  | "Rouge"
+  | "Bordeaux"
   | "Vert"
+  | "Beige"
+  | "Brun"
+  | "Or"
+  | "Jaune"
+  | "Orange"
+  | "Violet"
+  | "Rose"
   | "Autre";
 
 export type SellerType = "Concessionnaire" | "Particulier" | "Garage";
@@ -90,6 +101,10 @@ export interface Car {
   reliability: number;
   /** Offre spéciale (neuf / promotions) */
   offer?: boolean;
+  /** Prix affiché auparavant par le concessionnaire (réduction publiée) */
+  previousPrice?: number;
+  /** Lien vers l'annonce d'origine chez le concessionnaire */
+  sourceUrl?: string;
   /** Véhicule certifié concessionnaire */
   certified?: boolean;
   /** Annonce véhicule endommagé / salvage */
@@ -104,13 +119,20 @@ export interface CarFilters {
 
   make?: string;
   model?: string;
+  /** Version / finition (recherche dans le nom du modèle) */
+  version?: string;
   priceMin?: number;
   priceMax?: number;
   monthlyMax?: number;
   downPaymentMax?: number;
   yearMin?: number;
   yearMax?: number;
+  mileageMin?: number;
   mileageMax?: number;
+  /** Constructeurs d'un pays (ex. « allemande ») */
+  origin?: MakeOrigin;
+  /** Motorisation électrifiée */
+  ev?: "electric" | "hybrid" | "electrified";
   fuel?: FuelType;
   transmission?: Transmission;
   bodyType?: BodyType;
@@ -121,7 +143,8 @@ export interface CarFilters {
   seats?: number;
   powerMin?: number;
   powerMax?: number;
-  feature?: string;
+  /** Équipements requis (tous doivent être présents) */
+  features?: string[];
   /** Exclure les véhicules endommagés (défaut AutoHebdo) */
   excludeDamaged?: boolean;
   certified?: boolean;
@@ -167,4 +190,18 @@ export interface SmartIntent {
   category?: ListingCategory | "buy";
   priceMax?: number;
   make?: string;
+  powerMin?: number;
+  mileageMax?: number;
+  yearMin?: number;
+  origin?: MakeOrigin;
 }
+
+/** Pays d'origine des constructeurs (recherche intelligente) */
+export type MakeOrigin =
+  | "allemande"
+  | "japonaise"
+  | "americaine"
+  | "coreenne"
+  | "italienne"
+  | "britannique"
+  | "suedoise";

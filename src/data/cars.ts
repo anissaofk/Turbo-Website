@@ -1,7 +1,9 @@
 import type { Car } from "@/types";
+import { alixCars } from "./cars-alix";
+import { autoLavalCars } from "./cars-autolaval";
 
 /** Inventaire Financement Auto HM (occasion) — financementautohm.com/fr/occasion */
-export const cars: Car[] = [
+const autoHmCars: Car[] = [
   {
     id: "jeep-wrangler-4xe-2023-adad",
     make: "Jeep",
@@ -2254,6 +2256,9 @@ export const cars: Car[] = [
     createdAt: "2025-01-14",
   },
 ];
+
+/** Toutes les annonces, tous concessionnaires confondus */
+export const cars: Car[] = [...autoHmCars, ...autoLavalCars, ...alixCars];
 
 export function getCarById(id: string): Car | undefined {
   return cars.find((car) => car.id === id);

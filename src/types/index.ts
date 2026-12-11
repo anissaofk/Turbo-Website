@@ -10,6 +10,7 @@ export type {
   Seller,
   SellerType,
   SiteCaseId,
+  MakeOrigin,
   SmartIntent,
   Transmission,
 } from "./car";

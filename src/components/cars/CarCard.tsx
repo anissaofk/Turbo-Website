@@ -18,12 +18,6 @@ const BADGE_STYLES: Record<ListingBadge, string> = {
   lowMileage: "bg-white text-blue-navy",
 };
 
-const money = (n: number) =>
-  new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(n);
 
 export function CarCard({ car }: { car: Car }) {
   const t = useT();
@@ -43,14 +37,7 @@ export function CarCard({ car }: { car: Car }) {
       ? formatPrice(car.price)
       : car.dailyRate != null
         ? `${new Intl.NumberFormat("fr-CA").format(car.dailyRate)} ${t.listing.perDay}`
-        : car.monthlyPayment != null
-          ? `${money(car.monthlyPayment)}${t.listing.perMonth}`
-          : formatPrice(car.price);
-
-  const monthly =
-    car.price > 0 && car.monthlyPayment != null
-      ? `${t.common.orMonthly} ${money(car.monthlyPayment)}${t.listing.perMonth}`
-      : null;
+        : formatPrice(car.price);
 
   const title = isService
     ? `${car.make} ${car.model}`
@@ -119,9 +106,6 @@ export function CarCard({ car }: { car: Car }) {
             <p className="tabular font-display text-2xl font-bold tracking-tight text-blue-navy">
               {price}
             </p>
-            {monthly && (
-              <p className="tabular text-xs font-medium text-muted">{monthly}</p>
-            )}
           </div>
 
           <p className="tabular mt-2 mb-4 flex items-center gap-1.5 text-sm text-ink-soft">
@@ -152,7 +136,7 @@ export function CarCard({ car }: { car: Car }) {
 
 /** Photo d'annonce : fond animé pendant le chargement, fondu à l'arrivée,
  *  silhouette propre si l'image est introuvable. */
-function CarPhoto({ src, alt }: { src: string | undefined; alt: string }) {
+export function CarPhoto({ src, alt }: { src: string | undefined; alt: string }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     src ? "loading" : "error",
   );

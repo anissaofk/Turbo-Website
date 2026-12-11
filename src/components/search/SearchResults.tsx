@@ -41,7 +41,9 @@ function SearchResultsInner() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-      <aside className="scroll-thin lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:rounded-[1.25rem]">
+      {/* Quand une fenêtre de filtres est ouverte, la colonne passe au premier plan
+          (sinon son contexte d'empilement « sticky » la laisse sous les annonces). */}
+      <aside className="scroll-thin relative has-[[role=dialog]:not(.hidden)]:z-[60] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:rounded-[1.25rem]">
         <FiltersPanel key={searchParams.toString()} filters={filters} />
       </aside>
 

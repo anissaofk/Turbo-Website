@@ -4,7 +4,7 @@ import {
   getCityPoint,
   resolvePostalPoint,
 } from "./geo";
-import { parseSmartIntent } from "@/lib/smartSearch";
+import { MAKES_BY_ORIGIN, parseSmartIntent } from "@/lib/smartSearch";
 import type {
   Car,
   CarFilters,
@@ -23,13 +23,48 @@ function last(value: string | string[] | undefined): string | undefined {
   return value;
 }
 
+const PICKUP_MODELS =
+  /\b(tundra|tacoma|f-?150|f-?250|f-?350|silverado|sierra|ram 1500|1500|2500|3500|frontier|titan|ranger|colorado|canyon|gladiator|ridgeline|maverick|santa cruz|cybertruck|r1t|lightning)\b/i;
+const MINIVAN_MODELS =
+  /\b(sienna|odyssey|pacifica|carnival|sedona|grand caravan|caravan|quest|voyager|transit connect)\b/i;
+
+/**
+ * Catégorie de carrosserie affichée dans la recherche. Les inventaires
+ * classent les pick-up en VUS et les minifourgonnettes en familiales :
+ * on les distingue ici d'après le modèle, sans toucher aux données.
+ */
+export function bodyCategoryOf(car: Pick<Car, "bodyType" | "model" | "make">) {
+  const name = `${car.make} ${car.model}`;
+  if (PICKUP_MODELS.test(name)) return "Pick-up" as const;
+  if (MINIVAN_MODELS.test(name)) return "Minifourgonnette" as const;
+  return car.bodyType;
+}
+
 export function colorFamilyOf(color: string): ColorFamily {
   const c = color.toLowerCase();
+  // L'ordre compte : les nuances précises avant les familles larges.
+  if (/bordeaux|burgundy|bourgogne|grenat|maroon|wine/.test(c)) {
+    return "Bordeaux";
+  }
+  if (/argent|silver|chrome|platine|platinum/.test(c)) return "Argent";
+  if (/\bor\b|gold|doré|dore/.test(c)) return "Or";
+  if (/beige|sable|sand|champagne|crème|creme|cream|ivoire|ivory/.test(c)) {
+    return "Beige";
+  }
+  if (/brun|brown|marron|chocolat|bronze|cuivre|copper|moka|mocha/.test(c)) {
+    return "Brun";
+  }
+  if (/orange/.test(c)) return "Orange";
+  if (/jaune|yellow/.test(c)) return "Jaune";
+  if (/violet|purple|mauve|pourpre|lilas/.test(c)) return "Violet";
+  if (/rose|pink/.test(c)) return "Rose";
   if (/blanc|white|nacré|championship/.test(c)) return "Blanc";
   if (/noir|black|cristal/.test(c)) return "Noir";
   if (/rouge|red|race|âme|ame|tornado/.test(c)) return "Rouge";
   if (/bleu|blue|gravity|rally/.test(c)) return "Bleu";
-  if (/gris|gray|grey|mineral|intense/.test(c)) return "Gris";
+  if (/gris|gray|grey|mineral|intense|charcoal|anthracite|graphite/.test(c)) {
+    return "Gris";
+  }
   if (/vert|green|forêt|foret/.test(c)) return "Vert";
   return "Autre";
 }
@@ -46,7 +81,9 @@ export function parseFilters(
   const downPaymentMax = first(searchParams.downPaymentMax);
   const yearMin = first(searchParams.yearMin);
   const yearMax = first(searchParams.yearMax);
+  const mileageMin = first(searchParams.mileageMin);
   const mileageMax = first(searchParams.mileageMax);
+  const ev = first(searchParams.ev);
   const radiusKm = first(searchParams.radiusKm);
   const postalCode = first(searchParams.postalCode);
   const doors = first(searchParams.doors);
@@ -61,16 +98,25 @@ export function parseFilters(
       (first(searchParams.category) as CarFilters["category"]) ||
       fromIntent?.category,
     make: first(searchParams.make) || fromIntent?.make || undefined,
+    origin:
+      (first(searchParams.origin) as CarFilters["origin"]) ||
+      (fromIntent?.make ? undefined : fromIntent?.origin),
     model: first(searchParams.model) || undefined,
+    version: first(searchParams.version) || undefined,
     priceMin: priceMin ? Number(priceMin) : undefined,
     priceMax: priceMax ? Number(priceMax) : fromIntent?.priceMax,
     monthlyMax: monthlyMax ? Number(monthlyMax) : fromIntent?.monthlyMax,
     downPaymentMax: downPaymentMax
       ? Number(downPaymentMax)
       : fromIntent?.downPaymentMax,
-    yearMin: yearMin ? Number(yearMin) : undefined,
+    yearMin: yearMin ? Number(yearMin) : fromIntent?.yearMin,
     yearMax: yearMax ? Number(yearMax) : undefined,
-    mileageMax: mileageMax ? Number(mileageMax) : undefined,
+    mileageMin: mileageMin ? Number(mileageMin) : undefined,
+    mileageMax: mileageMax ? Number(mileageMax) : fromIntent?.mileageMax,
+    ev:
+      ev === "electric" || ev === "hybrid" || ev === "electrified"
+        ? ev
+        : undefined,
     fuel:
       (first(searchParams.fuel) as CarFilters["fuel"]) || fromIntent?.fuel,
     transmission: first(
@@ -84,9 +130,15 @@ export function parseFilters(
     sellerType: first(searchParams.sellerType) as SellerType | undefined,
     doors: doors ? Number(doors) : undefined,
     seats: seats ? Number(seats) : undefined,
-    powerMin: powerMin ? Number(powerMin) : undefined,
+    powerMin: powerMin ? Number(powerMin) : fromIntent?.powerMin,
     powerMax: powerMax ? Number(powerMax) : undefined,
-    feature: first(searchParams.feature) || undefined,
+    features: (() => {
+      const raw = searchParams.feature;
+      const list = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter(
+        Boolean,
+      );
+      return list.length ? list : undefined;
+    })(),
     excludeDamaged:
       excludeDamagedRaw == null ? true : excludeDamagedRaw !== "0",
     certified: first(searchParams.certified) === "1" || undefined,
@@ -95,7 +147,7 @@ export function parseFilters(
       : undefined,
     location: first(searchParams.location) || undefined,
     postalCode: postalCode || undefined,
-    radiusKm: radiusKm ? Number(radiusKm) : postalCode ? 25 : undefined,
+    radiusKm: radiusKm ? Number(radiusKm) : postalCode ? 100 : undefined,
     offer: first(searchParams.offer) === "1" || undefined,
     reliable:
       first(searchParams.reliable) === "1" || fromIntent?.reliable || undefined,
@@ -111,11 +163,13 @@ export function filterCars(
   filters: CarFilters,
   source: Car[] = cars,
 ): Car[] {
+  const radius = filters.radiusKm ?? 100;
   const origin =
-    filters.postalCode != null && filters.postalCode.trim() !== ""
+    radius > 0 &&
+    filters.postalCode != null &&
+    filters.postalCode.trim() !== ""
       ? resolvePostalPoint(filters.postalCode)
       : null;
-  const radius = filters.radiusKm ?? 25;
   const now = Date.now();
 
   let results = source.filter((car) => {
@@ -133,6 +187,18 @@ export function filterCars(
     if (
       filters.model &&
       !car.model.toLowerCase().includes(filters.model.toLowerCase())
+    ) {
+      return false;
+    }
+    if (
+      filters.origin &&
+      !(MAKES_BY_ORIGIN[filters.origin] ?? []).includes(car.make)
+    ) {
+      return false;
+    }
+    if (
+      filters.version &&
+      !car.model.toLowerCase().includes(filters.version.toLowerCase())
     ) {
       return false;
     }
@@ -156,6 +222,18 @@ export function filterCars(
     }
     if (filters.yearMin != null && car.year < filters.yearMin) return false;
     if (filters.yearMax != null && car.year > filters.yearMax) return false;
+    if (filters.mileageMin != null && car.mileage < filters.mileageMin) {
+      return false;
+    }
+    if (filters.ev === "electric" && car.fuel !== "Électrique") return false;
+    if (filters.ev === "hybrid" && car.fuel !== "Hybride") return false;
+    if (
+      filters.ev === "electrified" &&
+      car.fuel !== "Électrique" &&
+      car.fuel !== "Hybride"
+    ) {
+      return false;
+    }
     if (filters.mileageMax != null && car.mileage > filters.mileageMax) {
       return false;
     }
@@ -163,7 +241,9 @@ export function filterCars(
     if (filters.transmission && car.transmission !== filters.transmission) {
       return false;
     }
-    if (filters.bodyType && car.bodyType !== filters.bodyType) return false;
+    if (filters.bodyType && bodyCategoryOf(car) !== filters.bodyType) {
+      return false;
+    }
     if (filters.drivetrain && car.drivetrain !== filters.drivetrain) {
       return false;
     }
@@ -185,10 +265,11 @@ export function filterCars(
     if (filters.powerMax != null && car.powerHp > filters.powerMax) {
       return false;
     }
-    if (filters.feature) {
-      const needle = filters.feature.toLowerCase();
-      const hay = car.features.join(" ").toLowerCase();
-      if (!hay.includes(needle)) return false;
+    if (filters.features?.length) {
+      const owned = new Set(car.features.map((f) => f.toLowerCase()));
+      if (!filters.features.every((f) => owned.has(f.toLowerCase()))) {
+        return false;
+      }
     }
     if (filters.excludeDamaged !== false && car.damaged) return false;
     if (filters.certified && !car.certified) return false;
@@ -212,10 +293,15 @@ export function filterCars(
     if (filters.offer && !car.offer) return false;
     if (filters.reliable && car.reliability < 4.4) return false;
     if (filters.sporty) {
+      // Caractère sportif : carrosserie, version performance ou puissance
       const sporty =
         car.bodyType === "Sportive" ||
+        car.bodyType === "Coupé" ||
+        car.powerHp >= 300 ||
         car.tags.some((t) => /sport/i.test(t)) ||
-        /sport|gt|gti|mustang|cayman/i.test(`${car.model} ${car.make}`);
+        /sport|\bgt\b|gti|amg|\bc43\b|\brs ?\d|\bs\d\b|\bsq\d|\bm\d\b|type r|mustang|cayman|trd|nismo/i.test(
+          `${car.model} ${car.make}`,
+        );
       if (!sporty) return false;
     }
     if (filters.q) {

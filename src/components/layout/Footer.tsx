@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { IconMail } from "@/components/icons";
 import { AutivaLogo } from "@/components/layout/AutivaLogo";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { useT } from "@/i18n/LanguageProvider";
 
 /**
@@ -40,7 +42,7 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
     <li>
       <Link
         href={href}
-        className="text-white/70 transition-colors duration-150 hover:text-white"
+        className="text-white/75 transition-colors duration-200 hover:text-white"
       >
         {children}
       </Link>
@@ -48,45 +50,94 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: { href: string; label: string }[];
+}) {
+  return (
+    <nav aria-label={title}>
+      <p className="eyebrow eyebrow-dark">{title}</p>
+      <ul className="mt-4 space-y-2.5 text-sm">
+        {links.map((item) => (
+          <FooterLink key={item.href + item.label} href={item.href}>
+            {item.label}
+          </FooterLink>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function Footer() {
   const t = useT();
+  const f = t.footer2;
 
-  const explore = [
-    { href: "/search?category=buy", label: t.nav.buy },
-    { href: "/sell", label: t.nav.sell },
-    { href: "/categories/location", label: t.footer.rental },
-    { href: "/categories/lease-takeover", label: t.nav.leaseTakeover },
-    { href: "/categories/inspection", label: t.nav.inspection },
-  ];
-
-  const company = [
-    { href: "/a-propos", label: t.footer.about },
-    { href: "/faq", label: t.footer.faq },
-    { href: "/contact", label: t.footer.contact },
-    { href: "/confidentialite", label: t.footer.privacy },
-    { href: "/conditions", label: t.footer.terms },
+  const columns = [
+    {
+      title: f.buySell,
+      links: [
+        { href: "/search?category=buy", label: t.nav.buy },
+        { href: "/sell", label: t.nav.publish },
+        { href: "/search/filters", label: f.advanced },
+      ],
+    },
+    {
+      title: f.services,
+      links: [
+        { href: "/categories/location", label: t.nav.rentals },
+        { href: "/categories/lease-takeover", label: t.nav.leaseTakeover },
+        { href: "/categories/location-particulier", label: t.nav.privateRental },
+        { href: "/categories/inspection", label: t.nav.inspection },
+      ],
+    },
+    {
+      title: f.tools,
+      links: [
+        { href: "/comparer", label: f.compare },
+        { href: "/favoris", label: f.favorites },
+      ],
+    },
+    {
+      title: f.aboutTitle,
+      links: [
+        { href: "/a-propos", label: t.footer.about },
+        { href: "/faq", label: t.footer.faq },
+        { href: "/contact", label: f.contactTitle },
+      ],
+    },
   ];
 
   return (
-    <footer className="relative mt-auto overflow-hidden bg-blue-navy text-white">
-      {/* Filigrane : le « A » d'Autiva, très discret */}
-      <svg
-        aria-hidden
-        viewBox="0 0 48 48"
-        className="pointer-events-none absolute -right-16 -bottom-24 h-[26rem] w-[26rem] text-white opacity-[0.035]"
-      >
-        <path d="M24 6L42 42H34.2L30.6 33.2H17.4L13.8 42H6L24 6Z" fill="currentColor" />
-      </svg>
+    <footer className="relative mt-auto bg-blue-navy text-white">
+      {/* Filigrane : le « A » d'Autiva, très discret (découpé à la taille du pied de page) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <svg
+          viewBox="0 0 48 48"
+          className="absolute -right-16 -bottom-24 h-[26rem] w-[26rem] text-white opacity-[0.035]"
+        >
+          <path d="M24 6L42 42H34.2L30.6 33.2H17.4L13.8 42H6L24 6Z" fill="currentColor" />
+        </svg>
+      </div>
 
-      <div className="relative mx-auto grid max-w-[1400px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] md:gap-8 lg:px-8">
-        {/* Marque + réseaux */}
+      <div className="relative mx-auto grid max-w-[1400px] gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_2.7fr] lg:gap-12 lg:px-8">
+        {/* À propos + contact */}
         <div>
           <Link href="/" aria-label="Autiva" className="inline-flex rounded-lg">
             <AutivaLogo variant="dark" size="lg" />
           </Link>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/60">
-            {t.footer.tagline}
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/70">
+            {f.aboutText}
           </p>
+          <Link
+            href="/contact"
+            className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:border-white/40 hover:bg-white/[0.12]"
+          >
+            <IconMail className="h-4 w-4" />
+            {f.contactCta}
+          </Link>
           <ul aria-label={t.footer.social} className="mt-6 flex items-center gap-2">
             {SOCIAL_LINKS.map((item) => (
               <li key={item.name}>
@@ -104,38 +155,30 @@ export function Footer() {
           </ul>
         </div>
 
-        {/* Liens : 2 colonnes côte à côte sur mobile */}
-        <div className="grid grid-cols-2 gap-8 md:contents">
-          <nav aria-label={t.footer.explore}>
-            <p className="eyebrow eyebrow-dark">{t.footer.explore}</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {explore.map((item) => (
-                <FooterLink key={item.href} href={item.href}>
-                  {item.label}
-                </FooterLink>
-              ))}
-            </ul>
-          </nav>
-
-          <nav aria-label={t.footer.company}>
-            <p className="eyebrow eyebrow-dark">{t.footer.company}</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {company.map((item) => (
-                <FooterLink key={item.href} href={item.href}>
-                  {item.label}
-                </FooterLink>
-              ))}
-            </ul>
-          </nav>
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          {columns.map((col) => (
+            <FooterColumn key={col.title} title={col.title} links={col.links} />
+          ))}
         </div>
       </div>
 
       <div className="relative border-t border-white/10">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-1 px-4 py-4 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-4 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span>
             © 2026 Autiva. {t.footer.rights}
           </span>
-          <span>{t.footer.powered}</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/confidentialite" className="transition-colors duration-200 hover:text-white">
+              {t.footer.privacy}
+            </Link>
+            <Link href="/conditions" className="transition-colors duration-200 hover:text-white">
+              {t.footer.terms}
+            </Link>
+            <span className="inline-flex items-center gap-2">
+              <span className="sr-only">{f.language}</span>
+              <LanguageSwitcher direction="up" />
+            </span>
+          </div>
         </div>
       </div>
     </footer>
