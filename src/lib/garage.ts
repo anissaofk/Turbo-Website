@@ -5,9 +5,32 @@ import { useCallback, useSyncExternalStore } from "react";
 /**
  * Favoris et sélection à comparer, enregistrés dans le navigateur
  * (localStorage). Aucun compte requis ; partagés entre onglets.
+ * Connecté, les favoris sont aussi enregistrés dans le compte
+ * (voir lib/account/sync.ts, qui branche `favoritesRemote`).
  */
 
-type ListKey = "favorites" | "compare";
+export type ListRemote = {
+  add: (id: string) => void;
+  remove: (id: string) => void;
+};
+
+let favoritesRemote: ListRemote | null = null;
+
+/** Branche (ou débranche) l'enregistrement des favoris dans le compte. */
+export function setFavoritesRemote(remote: ListRemote | null) {
+  favoritesRemote = remote;
+}
+
+/** Remplace la liste locale (synchronisation avec le compte, déconnexion). */
+export function replaceList(key: ListKey, ids: string[]) {
+  write(key, ids);
+}
+
+export function readList(key: ListKey): string[] {
+  return read(key);
+}
+
+export type ListKey = "favorites" | "compare";
 
 const STORAGE_KEYS: Record<ListKey, string> = {
   favorites: "autiva-favorites",
@@ -76,10 +99,10 @@ export function useFavorites() {
   const ids = useList("favorites");
   const toggle = useCallback((id: string) => {
     const current = read("favorites");
-    write(
-      "favorites",
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
+    const had = current.includes(id);
+    write("favorites", had ? current.filter((x) => x !== id) : [...current, id]);
+    if (had) favoritesRemote?.remove(id);
+    else favoritesRemote?.add(id);
   }, []);
   return { ids, has: (id: string) => ids.includes(id), toggle };
 }
@@ -101,11 +124,17 @@ export function useCompare() {
     return true;
   }, []);
   const clear = useCallback(() => write("compare", []), []);
+  /** Remplace la sélection (ouvrir une comparaison sauvegardée) */
+  const set = useCallback(
+    (next: string[]) => write("compare", next.slice(0, COMPARE_MAX)),
+    [],
+  );
   return {
     ids,
     has: (id: string) => ids.includes(id),
     full: ids.length >= COMPARE_MAX,
     toggle,
     clear,
+    set,
   };
 }

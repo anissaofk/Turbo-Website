@@ -312,12 +312,28 @@ export function filterCars(
     return true;
   });
 
+  const newest = (a: Car, b: Car) =>
+    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  /** Les valeurs inconnues (prix sur demande, km non indiqué) vont en fin de liste */
+  const known = (a: number, b: number) => Number(b > 0) - Number(a > 0);
+
   switch (filters.sort) {
+    case "relevance": {
+      // Mots-clés trouvés dans le titre d'abord, puis annonces complètes
+      // (prix affiché, plusieurs photos), puis les plus récentes.
+      const q = filters.q?.trim().toLowerCase();
+      const score = (car: Car) =>
+        (q && `${car.year} ${car.make} ${car.model}`.toLowerCase().includes(q) ? 4 : 0) +
+        (car.price > 0 ? 2 : 0) +
+        (car.images.length > 1 ? 1 : 0);
+      results = [...results].sort((a, b) => score(b) - score(a) || newest(a, b));
+      break;
+    }
     case "price-asc":
-      results = [...results].sort((a, b) => a.price - b.price);
+      results = [...results].sort((a, b) => known(a.price, b.price) || a.price - b.price);
       break;
     case "price-desc":
-      results = [...results].sort((a, b) => b.price - a.price);
+      results = [...results].sort((a, b) => known(a.price, b.price) || b.price - a.price);
       break;
     case "monthly-asc":
       results = [...results].sort(
@@ -325,26 +341,37 @@ export function filterCars(
       );
       break;
     case "mileage-asc":
-      results = [...results].sort((a, b) => a.mileage - b.mileage);
+      results = [...results].sort((a, b) => known(a.mileage, b.mileage) || a.mileage - b.mileage);
       break;
     case "mileage-desc":
-      results = [...results].sort((a, b) => b.mileage - a.mileage);
+      results = [...results].sort((a, b) => known(a.mileage, b.mileage) || b.mileage - a.mileage);
       break;
     case "year-desc":
-      results = [...results].sort((a, b) => b.year - a.year);
+      results = [...results].sort((a, b) => b.year - a.year || newest(a, b));
       break;
+    case "year-asc":
+      results = [...results].sort((a, b) => a.year - b.year || newest(a, b));
+      break;
+    case "distance": {
+      // Distance au code postal indiqué (sans code postal : plus récentes)
+      const from = filters.postalCode ? resolvePostalPoint(filters.postalCode) : null;
+      if (!from) {
+        results = [...results].sort(newest);
+        break;
+      }
+      const dist = (car: Car) => {
+        const point = getCityPoint(car.location);
+        return point ? distanceKm(from, point) : Infinity;
+      };
+      results = [...results].sort((a, b) => dist(a) - dist(b) || newest(a, b));
+      break;
+    }
     case "oldest":
-      results = [...results].sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-      );
+      results = [...results].sort((a, b) => newest(b, a));
       break;
     case "newest":
     default:
-      results = [...results].sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
+      results = [...results].sort(newest);
   }
 
   return results;

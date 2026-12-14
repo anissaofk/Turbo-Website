@@ -224,3 +224,17 @@ export function groupFeatures(features: string[], locale: Locale): FeatureGroups
     return [{ category, items: [...items].sort((a, b) => order(a) - order(b)) }];
   });
 }
+
+/** Équipements proposés dans le formulaire de publication (les plus recherchés). */
+export function listingFeatureOptions(locale: Locale) {
+  return RULES.filter((r) => r.major).map((r) => ({
+    key: r.key,
+    category: r.category,
+    label: r.label[locale],
+  }));
+}
+
+/** Libellé d'un équipement enregistré par sa clé. */
+export function featureLabel(key: string, locale: Locale) {
+  return RULES.find((r) => r.key === key)?.label[locale] ?? key;
+}

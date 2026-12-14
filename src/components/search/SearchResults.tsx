@@ -2,35 +2,30 @@
 
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { CarCard } from "@/components/cars";
 import { FiltersPanel } from "@/components/search/FiltersPanel";
+import { ResultsCompareBar } from "@/components/search/ResultsCompareBar";
+import { ResultsList } from "@/components/search/ResultsList";
 import {
   IntentBanner,
+  ResultsToolbar,
   SearchEmptyState,
-  SearchResultsCount,
 } from "@/components/search/SearchResultsChrome";
-import { SortSelect } from "@/components/search/SortSelect";
 import { filterCars, parseFilters } from "@/data/filter";
+import { resolvePostalPoint } from "@/data/geo";
+import { useResultsView } from "@/lib/resultsView";
 import { describeIntent, parseSmartIntent } from "@/lib/smartSearch";
+import { toRecord } from "./activeFilters";
 
 function SearchResultsInner() {
   const searchParams = useSearchParams();
+  const view = useResultsView();
 
-  const { filters, results, chips } = useMemo(() => {
-    const raw: Record<string, string | string[] | undefined> = {};
-    searchParams.forEach((value, key) => {
-      const existing = raw[key];
-      if (existing == null) {
-        raw[key] = value;
-      } else if (Array.isArray(existing)) {
-        existing.push(value);
-      } else {
-        raw[key] = [existing, value];
-      }
-    });
-
-    const nextFilters = parseFilters(raw);
+  const { params, filters, results, chips } = useMemo(() => {
+    // Copie stable : sert de base aux liens des filtres actifs
+    const params = new URLSearchParams(searchParams.toString());
+    const nextFilters = parseFilters(toRecord(params));
     return {
+      params,
       filters: nextFilters,
       results: filterCars(nextFilters),
       chips: nextFilters.intent
@@ -38,6 +33,9 @@ function SearchResultsInner() {
         : [],
     };
   }, [searchParams]);
+
+  // Distance affichée sur les cartes quand un code postal est indiqué
+  const origin = filters.postalCode ? resolvePostalPoint(filters.postalCode) : null;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
@@ -47,27 +45,25 @@ function SearchResultsInner() {
         <FiltersPanel key={searchParams.toString()} filters={filters} />
       </aside>
 
-      <section>
+      <section className="min-w-0">
         {filters.intent && (
           <IntentBanner intent={filters.intent} chips={chips} />
         )}
 
-        <div className="mb-7 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <SearchResultsCount count={results.length} />
-          <Suspense fallback={null}>
-            <SortSelect />
-          </Suspense>
-        </div>
+        <ResultsToolbar count={results.length} params={params} />
 
         {results.length === 0 ? (
-          <SearchEmptyState />
+          <SearchEmptyState params={params} />
         ) : (
-          <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 min-[85rem]:grid-cols-3">
-            {results.map((car) => (
-              <CarCard key={car.id} car={car} />
-            ))}
-          </div>
+          <ResultsList
+            key={params.toString()}
+            cars={results}
+            view={view}
+            origin={origin}
+            gridClassName="sm:grid-cols-2 xl:grid-cols-3"
+          />
         )}
+        <ResultsCompareBar />
       </section>
     </div>
   );
@@ -79,10 +75,10 @@ export function SearchResults() {
       fallback={
         <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
           <div className="h-[32rem] animate-pulse rounded-[1.25rem] border border-line bg-white/60" />
-          <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 min-[85rem]:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="animate-pulse space-y-3">
-                <div className="aspect-[4/3] rounded-[1.25rem] bg-paper-deep" />
+                <div className="aspect-[16/10] rounded-2xl bg-paper-deep" />
                 <div className="h-5 w-3/4 rounded-md bg-paper-deep" />
                 <div className="h-4 w-1/2 rounded-md bg-paper-deep" />
               </div>

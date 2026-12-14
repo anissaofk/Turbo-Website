@@ -178,6 +178,9 @@ export interface CarFilters {
   q?: string;
   intent?: string;
   sort?:
+    | "relevance"
+    | "year-asc"
+    | "distance"
     | "price-asc"
     | "price-desc"
     | "monthly-asc"

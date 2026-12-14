@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#F5F7FB;font-family:Arial,Helvetica,sans-serif;color:#0B1B3F;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F7FB;padding:32px 16px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E3E8F0;border-radius:16px;">
+<tr><td style="padding:32px 32px 8px;font-size:24px;font-weight:800;color:#0066FF;letter-spacing:-0.5px;">Autiva</td></tr>
+{{ if eq .Data.locale "en" }}
+<tr><td style="padding:8px 32px 0;"><h1 style="margin:0 0 12px;font-size:20px;color:#0B1B3F;">Confirm your email address</h1>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3A4A66;">Welcome to Autiva! Confirm your email address to activate your account.</p>
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background:#0066FF;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;">Confirm my email</a>
+<p style="margin:24px 0 32px;font-size:13px;line-height:1.6;color:#6B7A90;">If you did not create an Autiva account, you can ignore this email. This link expires in 1 hour.</p></td></tr>
+{{ else if eq .Data.locale "es" }}
+<tr><td style="padding:8px 32px 0;"><h1 style="margin:0 0 12px;font-size:20px;color:#0B1B3F;">Confirma tu correo electrónico</h1>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3A4A66;">¡Bienvenido a Autiva! Confirma tu correo electrónico para activar tu cuenta.</p>
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background:#0066FF;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;">Confirmar mi correo</a>
+<p style="margin:24px 0 32px;font-size:13px;line-height:1.6;color:#6B7A90;">Si no creaste una cuenta en Autiva, puedes ignorar este mensaje. Este enlace caduca en 1 hora.</p></td></tr>
+{{ else }}
+<tr><td style="padding:8px 32px 0;"><h1 style="margin:0 0 12px;font-size:20px;color:#0B1B3F;">Confirmez votre adresse courriel</h1>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3A4A66;">Bienvenue sur Autiva ! Confirmez votre adresse courriel pour activer votre compte.</p>
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background:#0066FF;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px;">Confirmer mon adresse</a>
+<p style="margin:24px 0 32px;font-size:13px;line-height:1.6;color:#6B7A90;">Si vous n’avez pas créé de compte Autiva, ignorez ce message. Ce lien expire dans 1 heure.</p></td></tr>
+{{ end }}
+</table>
+</td></tr>
+</table>
+</body>
+</html>

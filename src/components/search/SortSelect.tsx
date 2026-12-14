@@ -3,35 +3,52 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/LanguageProvider";
 
+/** Options proposées (le tri s'applique à tous les résultats, pas à la page affichée) */
+const SORTS = [
+  "relevance",
+  "price-asc",
+  "price-desc",
+  "mileage-asc",
+  "mileage-desc",
+  "year-desc",
+  "year-asc",
+  "distance",
+  "newest",
+  "oldest",
+] as const;
+
 export function SortSelect() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useT();
+  const labels = t.results.sort;
   const current = searchParams.get("sort") ?? "newest";
+  const hasPostal = !!searchParams.get("postalCode");
 
   function onChange(value: string) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("sort", value);
-    router.push(`${pathname}?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm text-muted">
+    <label className="flex min-w-0 items-center gap-2 text-sm text-muted">
       <span className="whitespace-nowrap">{t.search.sortLabel}</span>
       <select
-        value={current}
+        value={(SORTS as readonly string[]).includes(current) ? current : "newest"}
         onChange={(event) => onChange(event.target.value)}
-        className="field w-auto min-h-10 min-w-[12rem] py-2 text-sm"
+        className="field min-h-10 w-auto min-w-0 py-2 text-sm sm:min-w-[13rem]"
       >
-        <option value="newest">{t.search.sortNewest}</option>
-        <option value="oldest">{t.search.sortOldest}</option>
-        <option value="price-asc">{t.search.sortPriceAsc}</option>
-        <option value="price-desc">{t.search.sortPriceDesc}</option>
-        <option value="mileage-asc">{t.search.sortMileageAsc}</option>
-        <option value="mileage-desc">{t.search.sortMileageDesc}</option>
-        <option value="year-desc">{t.search.sortYearDesc}</option>
-        <option value="monthly-asc">{t.search.sortMonthlyAsc}</option>
+        {SORTS.map((value) => (
+          <option
+            key={value}
+            value={value}
+            disabled={value === "distance" && !hasPostal}
+          >
+            {value === "distance" && !hasPostal ? t.results.distanceNeedsPostal : labels[value]}
+          </option>
+        ))}
       </select>
     </label>
   );

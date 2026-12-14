@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CarCard } from "@/components/cars";
+import { ResultsCompareBar } from "@/components/search/ResultsCompareBar";
+import { ResultsList } from "@/components/search/ResultsList";
 import { useT } from "@/i18n/LanguageProvider";
 import type { Car, SiteCaseId } from "@/types";
 
@@ -51,12 +52,11 @@ export function CategoryPageView({
       {listings.length === 0 ? (
         <p className="mt-10 rounded-[1.25rem] border border-dashed border-line-strong bg-white/70 px-6 py-14 text-center text-muted">{t.common.noListings}</p>
       ) : (
-        <div className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {listings.map((car) => (
-            <CarCard key={car.id} car={car} />
-          ))}
+        <div className="mt-8">
+          <ResultsList cars={listings} gridClassName="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" />
         </div>
       )}
+      <ResultsCompareBar />
     </div>
   );
 }

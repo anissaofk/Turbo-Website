@@ -476,12 +476,6 @@ select.hero-input:disabled {
   animation-delay: 0.5s;
 }
 
-.listing-media img {
-  transition:
-    transform 0.6s var(--ease-out),
-    opacity 0.5s ease;
-}
-
 /* Fond animé pendant le chargement d'une photo */
 .photo-shimmer {
   background: linear-gradient(
@@ -503,92 +497,48 @@ select.hero-input:disabled {
   }
 }
 
-.listing-media:hover img,
-a:focus-visible .listing-media img {
-  transform: scale(1.04);
-}
-
-/* ---------- Carte d'annonce ---------- */
-/* Effets volontairement discrets, tous sur la même courbe. */
+/* ---------- Carte d'annonce (résultats) ---------- */
+/* Survol : légère élévation et bordure accentuée, sans zoom de la photo. */
 .listing-card {
-  --card-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   transition:
-    transform 0.4s var(--card-ease),
-    box-shadow 0.4s var(--card-ease),
-    border-color 0.4s var(--card-ease);
-}
-
-.listing-card .listing-media img {
-  transition:
-    transform 0.6s var(--card-ease),
-    opacity 0.5s ease;
-}
-
-/* Petit bouton flèche en bas à droite */
-.card-cta {
-  display: inline-flex;
-  height: 1.875rem;
-  width: 1.875rem;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--blue) 12%, white);
-  color: var(--blue);
-  background: var(--blue-tint);
-  transition:
-    background-color 0.3s var(--card-ease),
-    border-color 0.3s var(--card-ease),
-    color 0.3s var(--card-ease);
-}
-
-.card-cta svg {
-  transition: transform 0.35s var(--card-ease);
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
 }
 
 /* Survol uniquement sur les appareils avec souris (pas d'état collé au toucher) */
 @media (hover: hover) {
   .listing-card:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--blue) 16%, var(--line));
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--blue) 28%, var(--line));
     box-shadow:
       0 2px 4px rgba(15, 23, 42, 0.04),
-      0 18px 36px -14px rgba(10, 31, 68, 0.2),
-      0 8px 16px -10px rgba(0, 102, 255, 0.12);
-  }
-
-  .listing-card:hover .listing-media img {
-    transform: scale(1.03);
-  }
-
-  .listing-card:hover .card-cta {
-    background: var(--blue);
-    border-color: var(--blue);
-    color: white;
-  }
-
-  .listing-card:hover .card-cta svg {
-    transform: translateX(2px);
+      0 14px 28px -14px rgba(10, 31, 68, 0.18);
   }
 }
 
-/* Navigation au clavier : même rendu que le survol */
-.listing-card:focus-visible {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-lg);
-}
-
-.listing-card:focus-visible .card-cta {
-  background: var(--blue);
+/* Navigation au clavier sur le titre : même rendu que le survol */
+.listing-card:has(h3 a:focus-visible) {
   border-color: var(--blue);
-  color: white;
+  box-shadow: 0 0 0 3px var(--glow);
 }
 
-/* Léger enfoncement au clic */
-.listing-card:active {
-  transform: translateY(-1px) scale(0.995);
-  transition-duration: 0.15s;
+/* Cœur : petite impulsion quand on l'ajoute aux favoris */
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.heart-pop {
+  animation: heart-pop 0.25s var(--ease-out);
 }
 
 /* ---------- Cartes carrosserie (accueil) ---------- */
@@ -876,11 +826,8 @@ a:focus-visible .listing-media img {
   .animate-rise,
   .animate-slide,
   .animate-fade,
-  .listing-media img,
   .listing-card,
-  .listing-card .listing-media img,
-  .card-cta,
-  .card-cta svg,
+  .heart-pop,
   .photo-shimmer,
   .btn-primary,
   .btn-secondary,
