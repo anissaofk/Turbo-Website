@@ -12,7 +12,10 @@ import {
   tFuel,
   tTransmission,
 } from "@/i18n/format";
-import { useT } from "@/i18n/LanguageProvider";
+import { useLanguage, useT } from "@/i18n/LanguageProvider";
+import { carDetails } from "@/data/car-details";
+import { groupFeatures } from "@/lib/features";
+import { DEFAULT_ASSUMPTIONS, defaultMonthlyPayment } from "@/lib/finance";
 import { COMPARE_MAX, useCompare, useFavorites } from "@/lib/garage";
 import { splitModel } from "@/lib/listing";
 import type { Car } from "@/types";
@@ -100,9 +103,20 @@ export function FavoritesView() {
 /* Comparateur                                                         */
 /* ------------------------------------------------------------------ */
 
+/** Moteur publié : « 2.5 L · 4 cyl. » ; sinon carburant seul */
+function engineLabel(car: Car): string | null {
+  const d = carDetails[car.id];
+  const parts = [
+    d?.displacementL != null && `${d.displacementL.toFixed(1)} L`,
+    d?.cylinders && `${d.cylinders.layout === "V" ? "V" : ""}${d.cylinders.count} cyl.`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
 export function CompareView() {
   const t = useT();
   const g = t.garage;
+  const { locale } = useLanguage();
   const compare = useCompare();
   const list = useCars(compare.ids);
 
@@ -114,7 +128,33 @@ export function CompareView() {
     { label: g.rows.transmission, value: (c) => tTransmission(t, c.transmission) },
     { label: g.rows.drivetrain, value: (c) => tDrivetrain(t, c.drivetrain) },
     { label: g.rows.bodyType, value: (c) => tBodyType(t, c.bodyType) },
-    { label: g.rows.power, value: (c) => `${c.powerHp} ${t.listing.hp}` },
+    { label: g.rows.engine, value: (c) => engineLabel(c) ?? "—" },
+    {
+      label: g.rows.payment,
+      value: (c) =>
+        c.price > 0 ? (
+          <>
+            <strong className="text-blue-navy">
+              {formatPrice(
+                defaultMonthlyPayment(c.price, c.seller.type === "Particulier" ? "private" : "dealer"),
+              )}
+            </strong>{" "}
+            {t.listing.perMonth}
+            <span className="mt-0.5 block text-[11px] text-muted">
+              {g.rows.paymentNote
+                .replace("{term}", String(DEFAULT_ASSUMPTIONS.termMonths))
+                .replace(
+                  "{rate}",
+                  new Intl.NumberFormat(locale === "en" ? "en-CA" : `${locale}-CA`).format(
+                    DEFAULT_ASSUMPTIONS.annualRate,
+                  ),
+                )}
+            </span>
+          </>
+        ) : (
+          "—"
+        ),
+    },
     { label: g.rows.color, value: (c) => c.color },
     { label: g.rows.seller, value: (c) => c.seller.name },
     { label: g.rows.location, value: (c) => c.location },
@@ -123,9 +163,13 @@ export function CompareView() {
       value: (c) =>
         c.features.length ? (
           <ul className="space-y-1 text-[13px]">
-            {c.features.slice(0, 12).map((f) => (
-              <li key={f}>{f}</li>
-            ))}
+            {groupFeatures(c.features, locale)
+              .flatMap((group) => group.items)
+              .filter((item) => item.major)
+              .slice(0, 12)
+              .map((item) => (
+                <li key={item.key}>{item.label}</li>
+              ))}
           </ul>
         ) : (
           "—"
@@ -143,7 +187,7 @@ export function CompareView() {
         <EmptyState text={g.cmpEmpty} />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-xs">
-          <table className="w-full min-w-[640px] table-fixed border-collapse text-sm">
+          <table className="w-full min-w-[720px] xl:min-w-0 table-fixed border-collapse text-sm">
             <thead>
               <tr>
                 <th className="w-44 p-4" />

@@ -15,7 +15,7 @@ const STORAGE_KEYS: Record<ListKey, string> = {
 };
 
 /** Nombre maximum de véhicules dans le comparateur */
-export const COMPARE_MAX = 3;
+export const COMPARE_MAX = 4;
 
 const EMPTY: string[] = [];
 const cache: Partial<Record<ListKey, string[]>> = {};

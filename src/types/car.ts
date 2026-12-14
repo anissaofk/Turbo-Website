@@ -113,6 +113,24 @@ export interface Car {
   createdAt: string;
 }
 
+/**
+ * Données complémentaires publiées par le concessionnaire (voir
+ * scripts/import-details.js). Chaque champ est omis s'il est inconnu.
+ */
+export interface CarDetails {
+  /** Cylindrée en litres */
+  displacementL?: number;
+  cylinders?: { count: number; layout?: "inline" | "V" };
+  /** Portes et places, seulement si la source les publie */
+  doors?: number;
+  seats?: number;
+  /** Numéro d'identification du véhicule (NIV / VIN) */
+  vin?: string;
+  stockNumber?: string;
+  /** Couleur intérieure, telle que publiée */
+  interiorColor?: string;
+}
+
 export interface CarFilters {
   /** Case / filtre : buy = neuf + usage */
   category?: ListingCategory | "buy";

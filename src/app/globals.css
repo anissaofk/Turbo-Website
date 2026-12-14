@@ -858,6 +858,16 @@ a:focus-visible .listing-media img {
   scrollbar-color: var(--line-strong) transparent;
 }
 
+/* Défilement conservé, barre masquée (miniatures, onglets de la fiche) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

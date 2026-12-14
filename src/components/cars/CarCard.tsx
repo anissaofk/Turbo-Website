@@ -7,6 +7,7 @@ import { IconArrow, IconPin } from "@/components/icons";
 import { formatMileage, formatPrice } from "@/data/filter";
 import { tFuel } from "@/i18n/format";
 import { useT } from "@/i18n/LanguageProvider";
+import { rememberListingsUrl } from "@/lib/backLink";
 import { getListingBadge, splitModel, type ListingBadge } from "@/lib/listing";
 import { cn } from "@/lib/utils";
 import type { Car } from "@/types";
@@ -51,6 +52,7 @@ export function CarCard({ car }: { car: Car }) {
     <article className="group animate-rise h-full">
       <Link
         href={`/cars/${car.id}`}
+        onClick={rememberListingsUrl}
         className="listing-card flex h-full flex-col rounded-[1.25rem] border border-line bg-white p-2"
       >
         <div className="listing-media relative aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-paper-deep">
