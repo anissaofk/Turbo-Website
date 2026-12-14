@@ -1,0 +1,108 @@
+"use client";
+
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { getSupabase } from "@/lib/auth/client";
+import { useRemote } from "./useRemote";
+
+export type ListingStatus = "draft" | "pending" | "online" | "reserved" | "sold" | "paused" | "archived";
+
+export type Listing = {
+  id: string;
+  status: ListingStatus;
+  vin: string | null;
+  year: number | null;
+  make: string | null;
+  model: string | null;
+  trim_level: string | null;
+  body_type: string | null;
+  mileage_km: number | null;
+  engine: string | null;
+  transmission: string | null;
+  drivetrain: string | null;
+  power_hp: number | null;
+  fuel: string | null;
+  exterior_color: string | null;
+  interior_color: string | null;
+  features: string[];
+  condition: string | null;
+  accident_history: string | null;
+  certified: boolean;
+  warranty: string | null;
+  maintenance_notes: string | null;
+  price: number | null;
+  description: string | null;
+  sale_terms: string | null;
+  city: string | null;
+  postal_code: string | null;
+  created_at: string;
+  updated_at: string;
+  submitted_at: string | null;
+  published_at: string | null;
+  sold_at: string | null;
+};
+
+export type ListingPhoto = {
+  id: string;
+  listing_id: string;
+  path: string;
+  position: number;
+  url?: string;
+};
+
+export const PHOTO_BUCKET = "listing-photos";
+export const MAX_PHOTOS = 20;
+
+/** URL signées (1 h) : le compartiment est privé tant que la modération n'existe pas. */
+export async function withSignedUrls(photos: ListingPhoto[]): Promise<ListingPhoto[]> {
+  const supabase = getSupabase();
+  if (!supabase || photos.length === 0) return photos;
+  const { data } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .createSignedUrls(photos.map((p) => p.path), 3600);
+  return photos.map((p, i) => ({ ...p, url: data?.[i]?.signedUrl ?? undefined }));
+}
+
+export type ListingWithCover = Listing & { cover: string | null; photoCount: number };
+
+export function useMyListings() {
+  const auth = useAuth();
+  return useRemote<ListingWithCover[]>(auth.user ? `listings:${auth.user.id}` : null, async () => {
+    const supabase = getSupabase();
+    if (!supabase) return [];
+    const [{ data: rows, error }, { data: photos }] = await Promise.all([
+      supabase.from("listings").select("*").order("updated_at", { ascending: false }),
+      supabase.from("listing_photos").select("id, listing_id, path, position").order("position"),
+    ]);
+    if (error) throw error;
+    const covers = await withSignedUrls(
+      (rows ?? [])
+        .map((l) => (photos ?? []).find((p) => p.listing_id === l.id))
+        .filter((p): p is ListingPhoto => Boolean(p)),
+    );
+    return (rows as Listing[]).map((l) => ({
+      ...l,
+      cover: covers.find((c) => c.listing_id === l.id)?.url ?? null,
+      photoCount: (photos ?? []).filter((p) => p.listing_id === l.id).length,
+    }));
+  });
+}
+
+/** Champs manquants renvoyés par la base lors d'une soumission incomplète. */
+export function missingFields(message: string | undefined): string[] {
+  const m = message?.match(/listing_incomplete:([a-z_,]+)/);
+  return m ? m[1].split(",") : [];
+}
+
+export function listingTitle(l: Pick<Listing, "year" | "make" | "model" | "trim_level">, fallback: string) {
+  const parts = [l.year, l.make, l.model, l.trim_level].filter(Boolean);
+  return parts.length ? parts.join(" ") : fallback;
+}
+
+/** Supprime l'annonce et ses fichiers (les lignes photo partent en cascade). */
+export async function deleteListing(id: string, photos: { path: string }[]) {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  if (photos.length) await supabase.storage.from(PHOTO_BUCKET).remove(photos.map((p) => p.path));
+  const { error } = await supabase.from("listings").delete().eq("id", id);
+  return !error;
+}

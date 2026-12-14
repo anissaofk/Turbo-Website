@@ -1,6 +1,7 @@
 export type {
   BodyType,
   Car,
+  CarDetails,
   CarFilters,
   CategoryMeta,
   ColorFamily,

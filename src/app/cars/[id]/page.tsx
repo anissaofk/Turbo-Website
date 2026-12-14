@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CarDetailView } from "@/components/cars/CarDetailView";
 import { cars, getCarById } from "@/data/cars";
+import { similarCars } from "@/lib/similar";
 
 export function generateStaticParams() {
   return cars.map((car) => ({ id: car.id }));
@@ -29,5 +30,5 @@ export default async function CarDetailPage({
   const car = getCarById(id);
   if (!car) notFound();
 
-  return <CarDetailView car={car} />;
+  return <CarDetailView car={car} similar={similarCars(car)} />;
 }

@@ -8,6 +8,6 @@ export { SearchPageHeader } from "./SearchPageHeader";
 export { SearchResults } from "./SearchResults";
 export {
   IntentBanner,
+  ResultsToolbar,
   SearchEmptyState,
-  SearchResultsCount,
 } from "./SearchResultsChrome";

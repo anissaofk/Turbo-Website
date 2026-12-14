@@ -1,4 +1,3 @@
-import { cars } from "@/data/cars";
 import { MODELS_BY_MAKE } from "@/data/models";
 import type { Car } from "@/types";
 
@@ -32,48 +31,31 @@ export function splitModel(car: Pick<Car, "make" | "model">): {
   };
 }
 
-export type ListingBadge = "offer" | "goodPrice" | "new" | "lowMileage";
+export type ListingBadge = "new" | "priceDrop" | "certified" | "recent";
 
 const DAY = 24 * 60 * 60 * 1000;
-const NEW_WINDOW_DAYS = 14;
-const GOOD_PRICE_RATIO = 0.88;
+/** « Récemment ajouté » : annonce ajoutée sur Autiva depuis 7 jours au plus */
+export const RECENT_DAYS = 7;
+/** Étiquettes visibles en même temps sur une photo */
+export const MAX_BADGES = 2;
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
-/** Date de l'annonce la plus récente (référence stable, identique serveur/client). */
-const newestListing = Math.max(...cars.map((c) => Date.parse(c.createdAt)));
-
-const badgeCache = new Map<string, ListingBadge | null>();
-
-function isGoodPrice(car: Car): boolean {
-  if (car.price <= 0) return false;
-  const comparables = cars.filter(
-    (c) =>
-      c.id !== car.id &&
-      c.price > 0 &&
-      c.bodyType === car.bodyType &&
-      Math.abs(c.year - car.year) <= 2,
-  );
-  if (comparables.length < 3) return false;
-  return car.price <= median(comparables.map((c) => c.price)) * GOOD_PRICE_RATIO;
-}
-
-/** Un seul badge par annonce, par ordre de priorité. */
-export function getListingBadge(car: Car): ListingBadge | null {
-  const cached = badgeCache.get(car.id);
-  if (cached !== undefined) return cached;
-
-  let badge: ListingBadge | null = null;
-  if (car.offer) badge = "offer";
-  else if (isGoodPrice(car)) badge = "goodPrice";
-  else if (newestListing - Date.parse(car.createdAt) <= NEW_WINDOW_DAYS * DAY)
-    badge = "new";
-  else if (car.tags.includes("faible kilométrage")) badge = "lowMileage";
-
-  badgeCache.set(car.id, badge);
-  return badge;
+/**
+ * Étiquettes d'une annonce, par ordre de priorité, chacune fondée sur une
+ * donnée réelle : catégorie, ancien prix publié, certification annoncée,
+ * date d'ajout. « Bonne affaire » attendra le moteur d'analyse du marché.
+ * `today` (jour courant) n'est connu que dans le navigateur : sans lui,
+ * l'étiquette « Récemment ajouté » n'est pas calculée.
+ */
+export function getListingBadges(car: Car, today: number | null): ListingBadge[] {
+  const badges: ListingBadge[] = [];
+  if (car.category === "neuf") badges.push("new");
+  if (car.previousPrice != null && car.price > 0 && car.previousPrice > car.price)
+    badges.push("priceDrop");
+  if (car.certified) badges.push("certified");
+  if (today != null) {
+    const added = Date.parse(car.createdAt);
+    if (Number.isFinite(added) && today * DAY - added <= RECENT_DAYS * DAY)
+      badges.push("recent");
+  }
+  return badges.slice(0, MAX_BADGES);
 }

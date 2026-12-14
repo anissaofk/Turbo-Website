@@ -1,23 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import {
   IconCalendar,
   IconCar,
   IconHeart,
   IconHome,
+  IconLogout,
   IconPlus,
   IconSwap,
   IconTag,
-  IconUser,
   IconUsers,
   IconWrench,
 } from "@/components/icons";
 import { AutivaLogo } from "@/components/layout/AutivaLogo";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { Avatar, ProfileMenu, useAccountLinks } from "@/components/auth/ProfileMenu";
 import { useT } from "@/i18n/LanguageProvider";
+import { displayName, useAuth } from "@/lib/auth/AuthProvider";
 import { useFavorites } from "@/lib/garage";
 import { cn } from "@/lib/utils";
 
@@ -194,13 +196,7 @@ export function Header() {
               </span>
             )}
           </Link>
-          <button
-            type="button"
-            aria-label={t.nav.profile}
-            className="btn-icon hidden sm:inline-flex"
-          >
-            <IconUser className="h-[18px] w-[18px]" />
-          </button>
+          <ProfileMenu />
           <button
             type="button"
             className="btn-icon flex-col gap-1.5 xl:hidden"
@@ -256,6 +252,8 @@ export function Header() {
             />
           </div>
 
+          <MobileAccount pathname={pathname} onNavigate={() => setOpen(false)} />
+
           <Link
             href="/sell"
             onClick={() => setOpen(false)}
@@ -307,5 +305,80 @@ function MobileLink({
       />
       {label}
     </Link>
+  );
+}
+
+/** Compte dans le menu mobile (l'icône de profil est masquée sur téléphone). */
+function MobileAccount({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const t = useT();
+  const auth = useAuth();
+  const router = useRouter();
+  const links = useAccountLinks();
+  return (
+    <div className="mt-1 border-t border-line pt-3">
+      {links.signedIn ? (
+        <div className="flex items-center gap-3 px-3 pb-2">
+          <Avatar size="sm" />
+          <span className="truncate font-display text-[15px] font-bold text-ink">
+            {displayName(auth)}
+          </span>
+        </div>
+      ) : (
+        <p className="px-3 pb-1 text-xs font-semibold tracking-[0.08em] text-muted uppercase">
+          {t.auth.menu.label}
+        </p>
+      )}
+      {auth.status === "disabled" && (
+        <p className="px-3 pb-2 text-[13px] leading-relaxed text-muted">{t.auth.menu.unavailable}</p>
+      )}
+      {links.items
+        .filter((item) => item.key !== "favorites")
+        .map((item) =>
+          item.href && (auth.status !== "disabled" || item.key === "business") ? (
+            <MobileLink
+              key={item.key}
+              href={item.href}
+              label={item.label}
+              icon={item.icon}
+              active={pathname === item.href}
+              onNavigate={onNavigate}
+            />
+          ) : (
+            <span
+              key={item.key}
+              aria-disabled="true"
+              className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium text-muted"
+            >
+              <item.icon className="h-[18px] w-[18px]" />
+              <span className="flex-1">{item.label}</span>
+              {item.href === null && (
+                <span className="rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-semibold">
+                  {t.auth.menu.soon}
+                </span>
+              )}
+            </span>
+          ),
+        )}
+      {links.signedIn && (
+        <button
+          type="button"
+          onClick={async () => {
+            onNavigate();
+            await auth.signOut();
+            router.push("/connexion?signedOut=1");
+          }}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] font-medium text-ink-soft hover:bg-red-50 hover:text-red-700"
+        >
+          <IconLogout className="h-[18px] w-[18px] text-muted" />
+          {t.auth.menu.signOut}
+        </button>
+      )}
+    </div>
   );
 }
