@@ -16,8 +16,10 @@ export function LoginView() {
   const l = t.auth.login;
   const router = useRouter();
   const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const requested = params.get("next");
   const auth = useAuth();
+  // Sans destination demandée : Autiva Business pour un compte professionnel.
+  const next = safeNext(requested, auth.isAdmin ? "/admin" : auth.memberships.length ? "/pro" : "/compte");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,7 +59,7 @@ export function LoginView() {
       else setFormError(authErrorMessage(error, t));
       return;
     }
-    router.replace(next);
+    // La redirection suit le chargement du profil (effet ci-dessus).
   }
 
   async function resend() {

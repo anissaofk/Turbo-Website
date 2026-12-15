@@ -58,6 +58,28 @@ function EmptyState({ text }: { text: string }) {
   );
 }
 
+/** Favoris hors connexion : invitation à se connecter ou à créer un compte. */
+function SignInPrompt() {
+  const g = useT().garage;
+  return (
+    <div className="rounded-2xl border border-line bg-white px-6 py-12 text-center sm:py-14">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-soft text-blue">
+        <IconHeart className="h-6 w-6" />
+      </span>
+      <h2 className="mt-4 font-display text-[1.3rem] font-bold text-ink">{g.favSignInTitle}</h2>
+      <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-muted">{g.favSignInCopy}</p>
+      <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+        <Link href={`/connexion?next=${encodeURIComponent("/favoris")}`} className="btn-primary">
+          {g.favSignIn}
+        </Link>
+        <Link href="/inscription" className="btn-secondary">
+          {g.favCreate}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 /** Retrouve les annonces dans l'ordre des identifiants enregistrés */
 function useCars(ids: string[]): Car[] {
   return useMemo(
@@ -84,7 +106,9 @@ export function FavoritesView() {
       title={g.favTitle}
       note={g.favNote}
     >
-      {list.length === 0 ? (
+      {!favorites.signedIn ? (
+        <SignInPrompt />
+      ) : list.length === 0 ? (
         <EmptyState text={g.favEmpty} />
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

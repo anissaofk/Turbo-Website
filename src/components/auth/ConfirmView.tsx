@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { IconCheck } from "@/components/icons";
 import { useT } from "@/i18n/LanguageProvider";
+import { peekReturnPath } from "@/lib/garage";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { safeNext } from "@/lib/auth/client";
 import { AuthCard, AuthSpinner } from "./AuthUi";
@@ -21,6 +22,9 @@ export function ConfirmView() {
   const tokenHash = params.get("token_hash");
   const isOAuth = params.has("code");
   const next = safeNext(params.get("next"));
+  // Inscription commencée depuis une annonce (favori) : retour à cette page.
+  // Rendu côté client seulement (paramètres d'URL), localStorage est donc lisible.
+  const [returnPath] = useState(() => (typeof window === "undefined" ? null : peekReturnPath()));
   const [result, setResult] = useState<"checking" | "ok" | "invalid">(
     tokenHash || isOAuth ? "checking" : "invalid",
   );
@@ -68,9 +72,15 @@ export function ConfirmView() {
           <IconCheck className="h-7 w-7" strokeWidth={2.4} />
         </span>
       </div>
-      <Link href="/compte" className="btn-primary w-full">
-        {c.cta}
-      </Link>
+      {returnPath ? (
+        <Link href={returnPath} className="btn-primary w-full">
+          {c.back}
+        </Link>
+      ) : (
+        <Link href={auth.memberships.length ? "/pro" : "/compte"} className="btn-primary w-full">
+          {c.cta}
+        </Link>
+      )}
     </AuthCard>
   );
 }

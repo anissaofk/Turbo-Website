@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getSupabase } from "@/lib/auth/client";
-import { readList, replaceList, setFavoritesRemote } from "@/lib/garage";
+import { addPendingFavorite, readList, replaceList, setFavoritesRemote } from "@/lib/garage";
+import { clearDraft } from "./simulations";
 import {
   readSavedSearches,
   replaceSavedSearches,
@@ -121,7 +122,7 @@ export function AccountSync() {
   useEffect(() => {
     if (auth.status === "signedIn" && uid) {
       connect();
-      void syncAll(uid);
+      void syncAll(uid).then(addPendingFavorite, addPendingFavorite);
       return disconnect;
     }
     if (auth.status === "signedOut") {
@@ -131,6 +132,7 @@ export function AccountSync() {
           window.localStorage.removeItem(SYNC_KEY);
           replaceList("favorites", []);
           replaceSavedSearches([]);
+          clearDraft();
         }
       } catch {
         /* ignore */

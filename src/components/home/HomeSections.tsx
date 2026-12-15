@@ -182,6 +182,7 @@ const TOOL_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
 /** Outils réellement disponibles → lien ; les autres sont marqués « en développement » */
 const TOOL_LINKS: Record<string, string | undefined> = {
   compare: "/comparer",
+  finance: "/transparence-financiere/financement",
 };
 
 export function HomeTools() {

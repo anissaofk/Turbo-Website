@@ -17,6 +17,8 @@ export function authErrorMessage(error: AuthError | Error | null, t: Dictionary)
     case "email_address_invalid":
     case "validation_failed":
       return e.email;
+    case "user_banned":
+      return e.banned;
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return e.rateLimited;

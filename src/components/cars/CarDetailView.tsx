@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 import { FinanceSection, PanelEstimate, useFinance } from "@/components/cars/detail/FinanceSection";
+import { ListingMoneyLinks } from "@/components/money/ListingPrefill";
 import { ListingActions } from "@/components/cars/detail/ListingActions";
 import {
   DescriptionSection,
@@ -132,7 +133,12 @@ export function CarDetailView({ car, similar = [] }: { car: Car; similar?: Car[]
               <DescriptionSection car={car} highlights={highlights} />
             )}
             {car.features.length > 0 && <FeaturesSection car={car} />}
-            {canFinance && <FinanceSection finance={finance} />}
+            {canFinance && (
+              <div className="space-y-4">
+                <FinanceSection finance={finance} />
+                <ListingMoneyLinks car={car} />
+              </div>
+            )}
             <SellerSection car={car} title={title} price={price} />
           </div>
         </div>

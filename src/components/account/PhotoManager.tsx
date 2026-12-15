@@ -10,17 +10,19 @@ import { cn } from "@/lib/utils";
 import { Notice } from "@/components/auth/AuthUi";
 
 /**
- * Photos d'une annonce : import multiple (téléphone compris), compression,
- * réorganisation par glisser-déposer (ou boutons ← →), photo principale,
- * suppression. La première photo est la photo principale.
+ * Photos d'une annonce : import multiple (téléphone compris) par sélection ou
+ * glisser-déposer, compression, réorganisation par glisser-déposer (ou
+ * boutons ← →), photo principale, remplacement, suppression. La première
+ * photo est la photo principale.
  */
 export function PhotoManager({
-  ownerId,
+  folder,
   listingId,
   photos,
   onChange,
 }: {
-  ownerId: string;
+  /** Dossier de rangement : l'utilisateur, ou l'entreprise pour l'inventaire. */
+  folder: string;
   listingId: string;
   photos: ListingPhoto[];
   onChange: (next: ListingPhoto[]) => void;
@@ -28,6 +30,9 @@ export function PhotoManager({
   const { t } = useLanguage();
   const p = t.dash.editor.photos;
   const input = useRef<HTMLInputElement>(null);
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const [replacing, setReplacing] = useState<ListingPhoto | null>(null);
+  const [dropActive, setDropActive] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -47,7 +52,7 @@ export function PhotoManager({
       if (typeof processed === "string") {
         errs.push(`${file.name} : ${p.errors[processed]}`);
       } else {
-        const path = `${ownerId}/${listingId}/${crypto.randomUUID()}.jpg`;
+        const path = `${folder}/${listingId}/${crypto.randomUUID()}.jpg`;
         const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, processed.blob, { contentType: "image/jpeg" });
         if (up.error) {
           errs.push(`${file.name} : ${p.errors.upload}`);
@@ -67,6 +72,38 @@ export function PhotoManager({
         }
       }
       setProgress({ done: i + 1, total: batch.length });
+    }
+    setProgress(null);
+    setErrors(errs);
+  }
+
+  /** Remplace l'image d'une photo en gardant sa place. */
+  async function replace(photo: ListingPhoto, file: File) {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setProgress({ done: 0, total: 1 });
+    const processed = await processImage(file, { maxSize: 1920 });
+    const errs: string[] = [];
+    if (typeof processed === "string") {
+      errs.push(`${file.name} : ${p.errors[processed]}`);
+    } else {
+      const path = `${folder}/${listingId}/${crypto.randomUUID()}.jpg`;
+      const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, processed.blob, { contentType: "image/jpeg" });
+      const row = up.error
+        ? null
+        : await supabase
+            .from("listing_photos")
+            .update({ path, width: processed.width, height: processed.height })
+            .eq("id", photo.id)
+            .select("id")
+            .maybeSingle();
+      if (!row || row.error || !row.data) {
+        if (!up.error) await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+        errs.push(`${file.name} : ${p.errors.upload}`);
+      } else {
+        await supabase.storage.from(PHOTO_BUCKET).remove([photo.path]);
+        onChange(photos.map((x) => (x.id === photo.id ? { ...x, path, url: URL.createObjectURL(processed.blob) } : x)));
+      }
     }
     setProgress(null);
     setErrors(errs);
@@ -115,17 +152,47 @@ export function PhotoManager({
           if (files.length) void upload(files);
         }}
       />
+      <input
+        ref={replaceInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file && replacing) void replace(replacing, file);
+          setReplacing(null);
+        }}
+      />
       <button
         type="button"
         onClick={() => input.current?.click()}
         disabled={progress !== null || photos.length >= MAX_PHOTOS}
-        className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-paper px-6 py-8 text-center transition-colors hover:border-blue/50 hover:bg-blue-tint disabled:cursor-not-allowed disabled:opacity-60"
+        onDragOver={(e) => {
+          if (![...e.dataTransfer.types].includes("Files")) return;
+          e.preventDefault();
+          setDropActive(true);
+        }}
+        onDragLeave={() => setDropActive(false)}
+        onDrop={(e) => {
+          if (![...e.dataTransfer.types].includes("Files")) return;
+          e.preventDefault();
+          setDropActive(false);
+          const files = [...e.dataTransfer.files];
+          if (files.length && progress === null) void upload(files);
+        }}
+        className={cn(
+          "flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors hover:border-blue/50 hover:bg-blue-tint disabled:cursor-not-allowed disabled:opacity-60",
+          dropActive ? "border-blue bg-blue-tint" : "border-line bg-paper",
+        )}
       >
         <IconImage className="h-7 w-7 text-blue" />
         <span className="text-[15px] font-semibold text-ink">
           {progress ? p.uploading.replace("{done}", String(progress.done)).replace("{total}", String(progress.total)) : p.add}
         </span>
         <span className="text-[13px] text-muted">{p.hint.replace("{max}", String(MAX_PHOTOS))}</span>
+        <span className="hidden text-[13px] font-medium text-blue sm:block">{p.drop}</span>
       </button>
 
       {errors.length > 0 && (
@@ -197,6 +264,19 @@ export function PhotoManager({
                     </button>
                   )}
                   <span className="flex-1" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplacing(photo);
+                      replaceInput.current?.click();
+                    }}
+                    disabled={progress !== null}
+                    aria-label={p.replace}
+                    title={p.replace}
+                    className="rounded-lg p-2 text-muted hover:bg-paper-deep hover:text-ink disabled:opacity-30"
+                  >
+                    <IconImage className="h-4 w-4" />
+                  </button>
                   <button type="button" onClick={() => remove(photo)} aria-label={p.remove} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-700">
                     <IconTrash className="h-4 w-4" />
                   </button>
