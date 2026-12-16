@@ -60,7 +60,7 @@ export function ResultsToolbar({
       {active.length > 0 && (
         // Téléphone : une seule ligne qui défile ; au-delà, retour à la ligne
         <div
-          className="no-scrollbar -mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          className="no-scrollbar -mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 lg:hidden"
           aria-label={r.activeFilters}
           role="group"
         >

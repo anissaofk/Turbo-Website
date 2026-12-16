@@ -1,4 +1,3 @@
-export { FiltersPanel } from "./FiltersPanel";
 export { SortSelect } from "./SortSelect";
 export { SmartSearchForm } from "./SmartSearchForm";
 export { HomeHeroSearch } from "./HomeHeroSearch";
