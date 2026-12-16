@@ -43,6 +43,8 @@ export type Listing = {
   moderation_note: string | null;
   organization_id: string | null;
   stock_number: string | null;
+  /** Fiche d'origine chez le concessionnaire (annonces d'entreprise) */
+  source_url?: string | null;
   establishment_id: string | null;
   /** Formulaire de vente (refonte de la publication) */
   is_new: boolean;

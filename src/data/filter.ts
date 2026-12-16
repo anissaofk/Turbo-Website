@@ -317,6 +317,7 @@ export function parseFilters(
     cylinders: numbers("cyl"),
     engines: all("engine"),
     sellerTypes: all("sellerType"),
+    dealers: all("dealer"),
     displacementMin: displacementMin ? Number(displacementMin) : undefined,
     displacementMax: displacementMax ? Number(displacementMax) : undefined,
     province: province ? province.toUpperCase() : undefined,
@@ -346,6 +347,7 @@ export function filterCars(
   const drivetrainsSel = list<string>(filters.drivetrains, filters.drivetrain);
   const colorsSel = list<string>(filters.colors, filters.color);
   const sellersSel = list<string>(filters.sellerTypes, filters.sellerType);
+  const dealersSel = filters.dealers ?? [];
   const doorsSel = list(filters.doorsList, filters.doors).map(String);
   const seatsSel = list(filters.seatsList, filters.seats).map(String);
   const cylSel = (filters.cylinders ?? []).map(String);
@@ -420,6 +422,7 @@ export function filterCars(
       return false;
     }
     if (sellersSel.length && !inList(car.seller.type, sellersSel)) return false;
+    if (dealersSel.length && !dealersSel.includes(car.seller.name)) return false;
     // Portes, places, cylindres : seulement les valeurs publiées
     if (doorsSel.length && !inList(facetValueOf(car, "doors"), doorsSel)) return false;
     if (seatsSel.length && !inList(facetValueOf(car, "seats"), seatsSel)) return false;

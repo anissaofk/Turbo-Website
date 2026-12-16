@@ -199,6 +199,8 @@ export interface CarFilters {
   /** Disposition des cylindres publiée : en ligne ou en V */
   engines?: string[];
   sellerTypes?: string[];
+  /** Inventaire d'un vendeur professionnel (nom commercial exact) */
+  dealers?: string[];
   /** Cylindrée publiée, en litres */
   displacementMin?: number;
   displacementMax?: number;

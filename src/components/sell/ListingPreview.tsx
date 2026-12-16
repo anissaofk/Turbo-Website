@@ -9,6 +9,7 @@ import { SpecIcon } from "@/components/cars/detail/SpecIcons";
 import { priceLabel } from "@/components/cars/detail/useListing";
 import { ListingGallery } from "@/components/cars/ListingGallery";
 import { IconPin } from "@/components/icons";
+import type { DealerProfile } from "@/data/dealers";
 import { formatMileage } from "@/data/filter";
 import { formatLocaleDate } from "@/i18n/format";
 import { featureLabel } from "@/lib/features";
@@ -42,6 +43,10 @@ export type PreviewData = {
   postalCode: string | null;
   images: string[];
   seller: { name: string; type: SellerType; phone: string };
+  /** Fiche d'origine (annonces d'entreprise) */
+  sourceUrl?: string | null;
+  /** Section concessionnaire ; null pour un particulier */
+  dealer?: DealerProfile | null;
 };
 
 /**
@@ -76,6 +81,7 @@ export function ListingPreview({ data }: { data: PreviewData }) {
       features: data.features.map((key) => featureLabel(key, "fr")),
       tags: [],
       images: data.images,
+      sourceUrl: data.sourceUrl ?? undefined,
       location: data.city ?? "",
       postalCode: data.postalCode ?? "",
       seller: { name: data.seller.name, type: data.seller.type, city: data.city ?? "", phone: data.seller.phone, rating: 0 },
@@ -165,7 +171,7 @@ export function ListingPreview({ data }: { data: PreviewData }) {
             </section>
           )}
           {car.features.length > 0 && <FeaturesSection car={car} />}
-          <SellerSection car={car} title={title} price={price} />
+          <SellerSection car={car} title={title} price={price} dealer={data.dealer ?? null} />
         </div>
       </div>
     </div>

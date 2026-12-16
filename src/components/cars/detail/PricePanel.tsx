@@ -6,6 +6,7 @@ import { tSellerType } from "@/i18n/format";
 import { useT } from "@/i18n/LanguageProvider";
 import type { Car } from "@/types";
 import { ListingActions } from "./ListingActions";
+import { trackListingEvent } from "@/lib/tracking";
 import { contactHref, phoneHref } from "./useListing";
 
 function IconPhone({ className }: { className?: string }) {
@@ -88,23 +89,27 @@ export function PricePanel({
       <div className="mt-5 space-y-2">
         <a
           href={contactHref("availability", d, car, title, price)}
+          onClick={() => trackListingEvent(car.id, "inquiry")}
           className="btn-primary w-full"
         >
           {d.checkAvailability}
         </a>
         <a
           href={contactHref("testDrive", d, car, title, price)}
+          onClick={() => trackListingEvent(car.id, "inquiry")}
           className="btn-secondary w-full"
         >
           {d.testDrive}
         </a>
         <div className="grid grid-cols-2 gap-2">
-          <a href={phoneHref(car)} className="btn-secondary w-full px-3 text-sm">
+          <a href={phoneHref(car)}
+          onClick={() => trackListingEvent(car.id, "phone_click")} className="btn-secondary w-full px-3 text-sm">
             <IconPhone className="h-4 w-4" />
             {d.call}
           </a>
           <a
             href={contactHref("contact", d, car, title, price)}
+          onClick={() => trackListingEvent(car.id, "inquiry")}
             className="btn-secondary w-full px-3 text-sm"
           >
             {d.contactSeller}
@@ -129,6 +134,7 @@ export function PricePanel({
           </p>
           <a
             href={phoneHref(car)}
+          onClick={() => trackListingEvent(car.id, "phone_click")}
             className="tabular text-xs font-semibold text-blue hover:text-blue-deep"
           >
             {car.seller.phone}
@@ -161,6 +167,7 @@ export function MobileContactBar({
         </div>
         <a
           href={phoneHref(car)}
+          onClick={() => trackListingEvent(car.id, "phone_click")}
           className="btn-icon h-[2.875rem] w-[2.875rem]"
           aria-label={`${d.call} ${car.seller.phone}`}
         >
@@ -168,6 +175,7 @@ export function MobileContactBar({
         </a>
         <a
           href={contactHref("availability", d, car, title, price)}
+          onClick={() => trackListingEvent(car.id, "inquiry")}
           className="btn-primary shrink-0 px-4 text-sm"
         >
           {d.checkAvailability}

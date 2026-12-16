@@ -7,6 +7,7 @@ import { ListingEditor } from "@/components/account/ListingEditor";
 import { EmptyState, PageHead, Panel } from "@/components/account/AccountShell";
 import { SoonBadge } from "@/components/account/bits";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { dealerProfileOf } from "@/lib/pro/profile";
 import type { OrgRole } from "@/lib/auth/AuthProvider";
 import { getSupabase } from "@/lib/auth/client";
 import { LEAD_STATUSES, useLeads, useOrganization, useTeam, type Lead, type LeadStatus } from "@/lib/pro/data";
@@ -29,6 +30,7 @@ export function ProEditor() {
         name: org.commercial_name,
         kind: org.kind,
         establishments: details.data.establishments.map((e) => ({ id: e.id, name: e.name })),
+        profile: dealerProfileOf(details.data.org, details.data.establishments),
       }}
     />
   );

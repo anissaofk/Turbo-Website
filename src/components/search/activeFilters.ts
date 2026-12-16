@@ -166,6 +166,7 @@ export function getActiveFilters(
   each("doors", (v) => c.doors.replace("{n}", v));
   each("seats", (v) => c.seats.replace("{n}", v));
   each("sellerType", (v) => pick(r.sellers, v) ?? tSellerType(t, v));
+  each("dealer", (v) => v);
   if (get("listedWithinDays"))
     add("listed", c.listed.replace("{n}", get("listedWithinDays")!), ["listedWithinDays"]);
 
@@ -206,6 +207,8 @@ export function searchTitle(params: URLSearchParams, t: Dictionary): string {
       : [makes[0], models.length === 1 ? models[0] : null].filter(Boolean).join(" ");
   const bodies = [...new Set(params.getAll("bodyType").filter(Boolean))];
   const body = bodies.length === 1 ? bodies[0] : null;
+  const dealers = params.getAll("dealer").filter(Boolean);
+  if (dealers.length === 1 && !name) return t.results.titleDealer.replace("{name}", dealers[0]);
   if (name) return t.results.titleNamed.replace("{name}", name);
   if (body)
     return t.results.titleNamed.replace(

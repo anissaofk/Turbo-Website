@@ -13,6 +13,8 @@ export type Organization = {
   neq: string | null;
   dealer_permit: string | null;
   website: string | null;
+  /** Inventaire sur le site de l'entreprise */
+  inventory_url: string | null;
   phone: string | null;
   email: string | null;
   verification: "pending" | "verified" | "rejected" | "suspended";
@@ -129,7 +131,17 @@ export type Stats = {
   since: string;
   online: number;
   sold: number;
-  totals: { impressions: number; views: number; clicks: number; favorites: number; inquiries: number };
+  totals: {
+    impressions: number;
+    views: number;
+    clicks: number;
+    favorites: number;
+    inquiries: number;
+    /** Clics vers le site de l'entreprise, vers les annonces d'origine, sur le téléphone */
+    site_clicks?: number;
+    source_clicks?: number;
+    phone_clicks?: number;
+  };
   leads: { total: number; availability: number; test_drive: number; won: number };
   series: { day: string; views: number; favorites: number; inquiries: number }[];
   topViewed: StatListing[];

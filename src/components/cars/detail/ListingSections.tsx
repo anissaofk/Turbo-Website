@@ -1,12 +1,16 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { IconPin } from "@/components/icons";
+import { dealerFor, type DealerProfile } from "@/data/dealers";
 import { formatMileage } from "@/data/filter";
 import { tBodyType, tDrivetrain, tFuel, tSellerType, tTransmission } from "@/i18n/format";
 import { useLanguage, useT } from "@/i18n/LanguageProvider";
 import { groupFeatures, type FeatureCategory } from "@/lib/features";
+import { NEW_TAB, safeExternalUrl } from "@/lib/externalUrl";
 import { splitModel } from "@/lib/listing";
+import { trackListingEvent } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
 import type { Car, CarDetails, Drivetrain } from "@/types";
 import { SellerInitials } from "./PricePanel";
@@ -245,15 +249,16 @@ export function DescriptionSection({ car, highlights }: { car: Car; highlights: 
             </li>
           ))}
         </ul>
-        {car.sourceUrl && (
+        {car.seller.type !== "Particulier" && safeExternalUrl(car.sourceUrl) && (
           <a
-            href={car.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={safeExternalUrl(car.sourceUrl)!}
+            {...NEW_TAB}
+            onClick={() => trackListingEvent(car.id, "source_click")}
             className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-deep"
           >
             {d.viewOriginal}
             <span aria-hidden>↗</span>
+            <span className="sr-only"> ({d.dealerBox.newTab})</span>
           </a>
         )}
       </div>
@@ -328,14 +333,19 @@ export function SellerSection({
   car,
   title,
   price,
+  dealer: dealerProp,
 }: {
   car: Car;
   title: string;
   price: string;
+  /** Profil fourni par l'appelant (aperçu d'une annonce d'entreprise) */
+  dealer?: DealerProfile | null;
 }) {
   const t = useT();
   const d = t.detail;
-  const isDealer = car.seller.type !== "Particulier";
+  const dealer = dealerProp !== undefined ? dealerProp : dealerFor(car);
+
+  if (dealer) return <DealerPanel car={car} title={title} price={price} dealer={dealer} />;
 
   return (
     <Section id="vendeur" section="seller" title={d.sellerTitle}>
@@ -345,9 +355,7 @@ export function SellerSection({
             <SellerInitials name={car.seller.name} />
             <div className="min-w-0">
               <p className="text-lg leading-tight font-semibold text-ink">{car.seller.name}</p>
-              <p className="mt-0.5 text-sm text-muted">
-                {isDealer ? tSellerType(t, car.seller.type) : d.privateSeller}
-              </p>
+              <p className="mt-0.5 text-sm text-muted">{d.privateSeller}</p>
               <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
                 <IconPin className="h-4 w-4 shrink-0 text-blue" />
                 {car.location}
@@ -368,19 +376,105 @@ export function SellerSection({
             <a href={contactHref("contact", d, car, title, price)} className="btn-secondary w-full text-sm">
               {d.contactSeller}
             </a>
-            {car.sourceUrl && (
-              <a
-                href={car.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pt-1 text-center text-sm font-semibold text-blue hover:text-blue-deep"
-              >
-                {d.viewOriginal} <span aria-hidden>↗</span>
+          </div>
+        </div>
+        <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
+          {d.disclaimer}
+        </p>
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * Vendeur professionnel : la prise de contact par Autiva reste l'action
+ * principale ; les liens vers leur site s'ouvrent dans un nouvel onglet et
+ * n'apparaissent que si leur adresse est connue.
+ */
+function DealerPanel({ car, title, price, dealer }: { car: Car; title: string; price: string; dealer: DealerProfile }) {
+  const t = useT();
+  const d = t.detail;
+  const k = d.dealerBox;
+  const source = safeExternalUrl(car.sourceUrl);
+  const website = safeExternalUrl(dealer.website);
+  const logo = safeExternalUrl(dealer.logoUrl);
+  const track = (kind: Parameters<typeof trackListingEvent>[1]) => () => trackListingEvent(car.id, kind);
+  const inventory = `/search?${new URLSearchParams({ category: "buy", dealer: dealer.name })}`;
+  const newTab = <span className="sr-only"> ({k.newTab})</span>;
+
+  return (
+    <Section id="vendeur" section="seller" title={k.title}>
+      <div className="rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5">
+        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+          <div className="flex min-w-0 gap-3.5">
+            {logo ? (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 ring-1 ring-line">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logo} alt="" className="max-h-full max-w-full object-contain" referrerPolicy="no-referrer" />
+              </span>
+            ) : (
+              <SellerInitials name={dealer.name} />
+            )}
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg leading-tight font-semibold text-ink">
+                {dealer.name}
+                {dealer.verified && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    {k.verified}
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 text-sm text-muted">{tSellerType(t, car.seller.type)}</p>
+              <p className="mt-2 flex items-start gap-1.5 text-sm text-ink-soft">
+                <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-blue" />
+                <span>{dealer.address ?? `${car.seller.city || car.location}, QC`}</span>
+              </p>
+              {car.seller.phone && (
+                <a
+                  href={phoneHref(car)}
+                  onClick={track("phone_click")}
+                  className="tabular mt-1 inline-block text-sm font-semibold text-blue hover:text-blue-deep"
+                >
+                  {car.seller.phone}
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 md:w-[260px] md:shrink-0">
+            <a
+              href={contactHref("contact", d, car, title, price)}
+              onClick={track("inquiry")}
+              className="btn-primary w-full text-sm"
+            >
+              {k.contact}
+            </a>
+            {source && (
+              <a href={source} {...NEW_TAB} onClick={track("source_click")} className="btn-secondary w-full text-sm">
+                {k.viewOnSite} <span aria-hidden>↗</span>
+                {newTab}
               </a>
             )}
           </div>
         </div>
-        <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
+
+        <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
+          {website && (
+            <a href={website} {...NEW_TAB} onClick={track("dealer_site_click")} className="inline-flex items-center gap-1 font-semibold text-blue hover:text-blue-deep">
+              {k.visitSite} <span aria-hidden>↗</span>
+              {newTab}
+            </a>
+          )}
+          <Link href={inventory} className="inline-flex items-center gap-1 font-semibold text-blue hover:text-blue-deep">
+            {k.inventory} <span aria-hidden>→</span>
+          </Link>
+        </div>
+
+        <p className="mt-4 text-xs leading-relaxed text-muted">
+          {(source || website) && `${k.externalNote} `}
           {d.disclaimer}
         </p>
       </div>

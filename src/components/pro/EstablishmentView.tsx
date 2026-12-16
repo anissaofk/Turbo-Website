@@ -22,6 +22,7 @@ import {
   type Organization,
 } from "@/lib/pro/data";
 import { cn } from "@/lib/utils";
+import { normalizeExternalUrl } from "@/lib/externalUrl";
 import { Locked, usePro } from "./ProShell";
 
 type Status = { tone: "success" | "error"; text: string } | null;
@@ -187,6 +188,7 @@ function ProfilePanel({ org, onSaved }: { org: Organization; onSaved: () => void
   const [description, setDescription] = useState(org.description ?? "");
   const [services, setServices] = useState<string[]>(org.services ?? []);
   const [website, setWebsite] = useState(org.website ?? "");
+  const [inventoryUrl, setInventoryUrl] = useState(org.inventory_url ?? "");
   const [phone, setPhone] = useState(org.phone ?? "");
   const [email, setEmail] = useState(org.email ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -196,20 +198,21 @@ function ProfilePanel({ org, onSaved }: { org: Organization; onSaved: () => void
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     const found: Record<string, string> = {};
-    if (website.trim() && !URL_RE.test(website.trim())) found.website = t.auth.proSignup.errors.website;
+    if (website.trim() && (!URL_RE.test(website.trim()) || !normalizeExternalUrl(website))) found.website = t.auth.proSignup.errors.website;
+    if (inventoryUrl.trim() && !normalizeExternalUrl(inventoryUrl)) found.inventoryUrl = t.pro.links.urlInvalid;
     if (phone.trim() && !PHONE_RE.test(phone.trim())) found.phone = t.auth.errors.phone;
     if (email.trim() && !EMAIL_RE.test(email.trim())) found.email = t.auth.errors.email;
     setErrors(found);
     setStatus(null);
     if (Object.keys(found).length) return;
     setBusy(true);
-    const site = website.trim();
     const { error } = await getSupabase()!
       .from("organizations")
       .update({
         description: description.trim() || null,
         services,
-        website: site ? (/^https?:\/\//i.test(site) ? site : `https://${site}`) : null,
+        website: normalizeExternalUrl(website),
+        inventory_url: normalizeExternalUrl(inventoryUrl),
         phone: phone.trim() || null,
         email: email.trim().toLowerCase() || null,
       })
@@ -256,8 +259,9 @@ function ProfilePanel({ org, onSaved }: { org: Organization; onSaved: () => void
             })}
           </div>
         </fieldset>
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field label={t.auth.proSignup.website} optional type="url" value={website} maxLength={300} onChange={(ev) => setWebsite(ev.target.value)} error={errors.website} />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={t.auth.proSignup.website} optional type="url" value={website} maxLength={300} onChange={(ev) => setWebsite(ev.target.value)} error={errors.website} hint={t.pro.links.websiteHint} />
+          <Field label={t.pro.links.inventoryUrl} optional type="url" value={inventoryUrl} maxLength={500} onChange={(ev) => setInventoryUrl(ev.target.value)} error={errors.inventoryUrl} hint={t.pro.links.inventoryUrlHint} />
           <Field label={t.auth.proSignup.bizPhone} optional type="tel" value={phone} maxLength={20} onChange={(ev) => setPhone(ev.target.value)} error={errors.phone} />
           <Field label={t.auth.proSignup.bizEmail} optional type="email" value={email} maxLength={200} onChange={(ev) => setEmail(ev.target.value)} error={errors.email} />
         </div>

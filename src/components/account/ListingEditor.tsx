@@ -27,6 +27,8 @@ import type { SellerType } from "@/types";
 import { PageHead } from "./AccountShell";
 import { PhotoManager } from "./PhotoManager";
 import { withFocus } from "@/lib/photos";
+import { normalizeExternalUrl } from "@/lib/externalUrl";
+import type { DealerProfile } from "@/data/dealers";
 import { StatusBadge } from "./ListingsDash";
 
 const BODY = ["Berline", "VUS", "Compacte", "Coupé", "Familiale", "Cabriolet", "Sportive", "Pick-up", "Minifourgonnette"] as const;
@@ -53,7 +55,7 @@ type Form = {
   condition: string; accident_history: string; title_status: string; warranty: string; maintenance_notes: string;
   carfax_url: string; price: string; price_negotiable: boolean; description: string; sale_terms: string;
   city: string; postal_code: string; contact_methods: ContactMethod[];
-  stock_number: string; establishment_id: string; certified: boolean;
+  stock_number: string; establishment_id: string; certified: boolean; source_url: string;
 };
 
 /** Annonce d'entreprise (Autiva Business) : champs propres aux professionnels. */
@@ -62,6 +64,8 @@ export type BusinessContext = {
   name: string;
   kind: string;
   establishments: { id: string; name: string }[];
+  /** Profil public (aperçu de la section concessionnaire) */
+  profile?: DealerProfile;
 };
 
 const EMPTY: Form = {
@@ -71,7 +75,7 @@ const EMPTY: Form = {
   condition: "", accident_history: "", title_status: "", warranty: "", maintenance_notes: "",
   carfax_url: "", price: "", price_negotiable: false, description: "", sale_terms: "",
   city: "", postal_code: "", contact_methods: ["email"],
-  stock_number: "", establishment_id: "", certified: false,
+  stock_number: "", establishment_id: "", certified: false, source_url: "",
 };
 
 function fromListing(l: Listing): Form {
@@ -87,6 +91,7 @@ function fromListing(l: Listing): Form {
     description: s(l.description), sale_terms: s(l.sale_terms), city: s(l.city), postal_code: s(l.postal_code),
     contact_methods: l.contact_methods?.length ? l.contact_methods : ["email"],
     stock_number: s(l.stock_number), establishment_id: s(l.establishment_id), certified: Boolean(l.certified),
+    source_url: s(l.source_url),
   };
 }
 
@@ -122,6 +127,7 @@ function businessRow(f: Form) {
     stock_number: f.stock_number.trim() || null,
     establishment_id: f.establishment_id || null,
     certified: f.is_new ? false : f.certified,
+    source_url: normalizeExternalUrl(f.source_url),
   };
 }
 
@@ -250,6 +256,7 @@ export function ListingEditor({
       if (form.description.trim().length < 20) out.description = e.errors.description;
       if (!form.city.trim()) out.city = req;
       if (form.postal_code.trim() && !POSTAL_RE.test(form.postal_code.trim())) out.postal_code = e.errors.postal;
+      if (business && form.source_url.trim() && !normalizeExternalUrl(form.source_url)) out.source_url = t.pro.links.urlInvalid;
       if (form.contact_methods.length === 0) out.contact_methods = e.errors.contact;
       else if (phoneMissing) out.contact_methods = e.errors.contactPhone;
     }
@@ -425,6 +432,8 @@ export function ListingEditor({
     images: photos
       .filter((p) => Boolean(p.url))
       .map((p) => withFocus(p.url!, p.focus_x != null && p.focus_y != null ? { x: p.focus_x, y: p.focus_y } : null)),
+    sourceUrl: business ? normalizeExternalUrl(form.source_url) : null,
+    dealer: business ? (business.profile ?? { name: business.name, verified: false }) : null,
     seller: business
       ? { name: business.name, type: (business.kind === "dealer" ? "Concessionnaire" : "Garage") as SellerType, phone: "" }
       : {
@@ -630,6 +639,20 @@ export function ListingEditor({
                 phoneMissing={phoneMissing}
               />
               <TextArea label={e.saleTerms} optional value={form.sale_terms} max={1000} onChange={(v) => set("sale_terms", v)} hint={e.saleTermsHint} />
+              {business && (
+                <Field
+                  label={t.pro.links.sourceUrl}
+                  optional
+                  type="url"
+                  inputMode="url"
+                  value={form.source_url}
+                  maxLength={1000}
+                  onChange={(ev) => set("source_url", ev.target.value)}
+                  error={errors.source_url}
+                  hint={t.pro.links.sourceUrlHint}
+                  autoComplete="off"
+                />
+              )}
             </div>
           )}
 

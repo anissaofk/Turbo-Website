@@ -237,8 +237,29 @@ export function StatsView() {
             hint={stats.data && stats.data.avgDaysOnline == null ? s.noData : undefined}
           />
         </div>
+        <LinkStats stats={stats.data} fmt={fmt} />
       </div>
     </>
+  );
+}
+
+/** Clics vers le site de l'entreprise, ses annonces d'origine et son téléphone. */
+function LinkStats({ stats, fmt }: { stats: Stats | null; fmt: Fmt }) {
+  const s = useLanguage().t.pro.stats;
+  const n = (v: number | undefined) => (stats ? fmt.int.format(Number(v ?? 0)) : "–");
+  const views = Number(stats?.totals.views ?? 0);
+  const out = Number(stats?.totals.site_clicks ?? 0) + Number(stats?.totals.source_clicks ?? 0);
+  const rate = stats && views > 0 ? fmt.pct.format(out / views) : null;
+  return (
+    <Panel title={s.linksTitle}>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MiniStat label={s.siteClicks} value={n(stats?.totals.site_clicks)} />
+        <MiniStat label={s.sourceClicks} value={n(stats?.totals.source_clicks)} />
+        <MiniStat label={s.phoneClicks} value={n(stats?.totals.phone_clicks)} />
+        <MiniStat label={s.linkRate} value={stats ? (rate ?? "—") : "–"} hint={stats && !rate ? s.noData : s.linkRateHint} />
+      </div>
+      <p className="mt-4 text-[12.5px] text-muted">{s.linksPrivacy}</p>
+    </Panel>
   );
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { FinanceSection, PanelEstimate, useFinance } from "@/components/cars/detail/FinanceSection";
 import { ListingMoneyLinks } from "@/components/money/ListingPrefill";
 import { ListingActions } from "@/components/cars/detail/ListingActions";
@@ -26,6 +26,7 @@ import { ListingGallery } from "@/components/cars/ListingGallery";
 import { formatMileage } from "@/data/filter";
 import { formatLocaleDate } from "@/i18n/format";
 import { useLanguage, useT } from "@/i18n/LanguageProvider";
+import { trackListingEvent } from "@/lib/tracking";
 import type { Car } from "@/types";
 
 /**
@@ -38,6 +39,8 @@ export function CarDetailView({ car, similar = [] }: { car: Car; similar?: Car[]
   const d = t.detail;
   const { locale } = useLanguage();
   const backHref = useBackHref();
+  // Consultation comptée une fois par visite (annonces d'entreprise seulement)
+  useEffect(() => trackListingEvent(car.id, "view"), [car.id]);
   const details = getDetails(car);
   const isService = car.category === "inspection";
   const title = `${car.year} ${car.make} ${car.model}`;

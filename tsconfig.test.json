@@ -20,6 +20,10 @@
   "include": [
     "src/lib/transparency/**/*.ts",
     "src/lib/photos.ts",
-    "src/lib/photos.test.ts"
+    "src/lib/photos.test.ts",
+    "src/lib/externalUrl.ts",
+    "src/lib/externalUrl.test.ts",
+    "src/lib/pro/feed.ts",
+    "src/lib/pro/feed.test.ts"
   ]
 }

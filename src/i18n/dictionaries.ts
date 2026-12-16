@@ -862,6 +862,14 @@ export const dictionaries = {
       }
     },
     pro: {
+      links: {
+        sourceUrl: "Adresse de l'annonce sur votre site",
+        sourceUrlHint: "Collez l'adresse exacte de la fiche de ce véhicule sur votre site. Le bouton « Voir le véhicule sur leur site » n'apparaît que si elle est renseignée.",
+        inventoryUrl: "Adresse de votre inventaire",
+        inventoryUrlHint: "Page de votre site qui liste vos véhicules.",
+        websiteHint: "Affiché dans vos annonces : « Visiter le site du concessionnaire ».",
+        urlInvalid: "Entrez une adresse web complète commençant par http:// ou https://.",
+      },
       "navLabel": "Autiva Business",
       "switchOrg": "Changer d'entreprise",
       "nav": {
@@ -967,6 +975,13 @@ export const dictionaries = {
         "impressions": "Impressions",
         "clicks": "Clics",
         "avgDays": "Durée moyenne de publication",
+        "linksTitle": "Liens et appels",
+        "siteClicks": "Clics vers votre site",
+        "sourceClicks": "Clics vers vos annonces d'origine",
+        "phoneClicks": "Clics sur le téléphone",
+        "linkRate": "Taux de clic vers votre site",
+        "linkRateHint": "Clics vers votre site et vos annonces d'origine, rapportés aux consultations.",
+        "linksPrivacy": "Chaque clic est compté de façon anonyme : aucune donnée personnelle des visiteurs n'est enregistrée.",
         "daysValue": "{n} jours",
         "noData": "Aucune donnée pour l'instant."
       },
@@ -2588,6 +2603,16 @@ export const dictionaries = {
       showAllFeatures: "Voir tous les équipements ({n})",
       showLessFeatures: "Afficher moins",
       featuresSource: "Selon la liste d'équipements publiée par le vendeur.",
+      dealerBox: {
+        title: "Le concessionnaire",
+        verified: "Vérifié par Autiva",
+        contact: "Contacter le concessionnaire",
+        viewOnSite: "Voir le véhicule sur leur site",
+        visitSite: "Visiter le site du concessionnaire",
+        inventory: "Voir leur inventaire sur Autiva",
+        newTab: "s'ouvre dans un nouvel onglet",
+        externalNote: "Les liens vers le site du concessionnaire s'ouvrent dans un nouvel onglet ; cette annonce reste ouverte sur Autiva.",
+      },
       sellerTitle: "Le vendeur",
       dealer: "Concessionnaire",
       privateSeller: "Particulier",
@@ -2641,6 +2666,7 @@ export const dictionaries = {
     results: {
       titleAll: "Véhicules à vendre",
       titleNamed: "{name} à vendre",
+      titleDealer: "Inventaire de {name}",
       countOne: "{n} annonce",
       countOther: "{n} annonces",
       showing: "{shown} sur {total} annonces affichées",
@@ -3677,6 +3703,14 @@ export const dictionaries = {
       }
     },
     pro: {
+      links: {
+        sourceUrl: "Listing address on your website",
+        sourceUrlHint: "Paste the exact address of this vehicle's page on your website. The “View this vehicle on their site” button only appears when it is filled in.",
+        inventoryUrl: "Inventory address",
+        inventoryUrlHint: "The page of your website that lists your vehicles.",
+        websiteHint: "Shown on your listings: “Visit the dealer's website”.",
+        urlInvalid: "Enter a full web address starting with http:// or https://.",
+      },
       "navLabel": "Autiva Business",
       "switchOrg": "Switch business",
       "nav": {
@@ -3782,6 +3816,13 @@ export const dictionaries = {
         "impressions": "Impressions",
         "clicks": "Clicks",
         "avgDays": "Average time online",
+        "linksTitle": "Links and calls",
+        "siteClicks": "Clicks to your website",
+        "sourceClicks": "Clicks to your original listings",
+        "phoneClicks": "Phone number clicks",
+        "linkRate": "Click-through rate to your site",
+        "linkRateHint": "Clicks to your website and original listings, relative to listing views.",
+        "linksPrivacy": "Every click is counted anonymously: no personal visitor data is stored.",
         "daysValue": "{n} days",
         "noData": "No data yet."
       },
@@ -5403,6 +5444,16 @@ export const dictionaries = {
       showAllFeatures: "See all features ({n})",
       showLessFeatures: "Show less",
       featuresSource: "Based on the feature list published by the seller.",
+      dealerBox: {
+        title: "The dealer",
+        verified: "Verified by Autiva",
+        contact: "Contact the dealer",
+        viewOnSite: "View this vehicle on their site",
+        visitSite: "Visit the dealer's website",
+        inventory: "See their inventory on Autiva",
+        newTab: "opens in a new tab",
+        externalNote: "Links to the dealer's website open in a new tab; this listing stays open on Autiva.",
+      },
       sellerTitle: "The seller",
       dealer: "Dealer",
       privateSeller: "Private seller",
@@ -5456,6 +5507,7 @@ export const dictionaries = {
     results: {
       titleAll: "Vehicles for sale",
       titleNamed: "{name} for sale",
+      titleDealer: "{name} inventory",
       countOne: "{n} listing",
       countOther: "{n} listings",
       showing: "Showing {shown} of {total} listings",
@@ -6492,6 +6544,14 @@ export const dictionaries = {
       }
     },
     pro: {
+      links: {
+        sourceUrl: "Dirección del anuncio en su sitio",
+        sourceUrlHint: "Pegue la dirección exacta de la página de este vehículo en su sitio. El botón «Ver el vehículo en su sitio» solo aparece si está indicada.",
+        inventoryUrl: "Dirección de su inventario",
+        inventoryUrlHint: "La página de su sitio que muestra sus vehículos.",
+        websiteHint: "Se muestra en sus anuncios: «Visitar el sitio del concesionario».",
+        urlInvalid: "Introduzca una dirección web completa que empiece por http:// o https://.",
+      },
       "navLabel": "Autiva Business",
       "switchOrg": "Cambiar de empresa",
       "nav": {
@@ -6597,6 +6657,13 @@ export const dictionaries = {
         "impressions": "Impresiones",
         "clicks": "Clics",
         "avgDays": "Tiempo medio de publicación",
+        "linksTitle": "Enlaces y llamadas",
+        "siteClicks": "Clics hacia su sitio",
+        "sourceClicks": "Clics hacia sus anuncios originales",
+        "phoneClicks": "Clics en el teléfono",
+        "linkRate": "Tasa de clics hacia su sitio",
+        "linkRateHint": "Clics hacia su sitio y sus anuncios originales, en relación con las visitas.",
+        "linksPrivacy": "Cada clic se cuenta de forma anónima: no se guarda ningún dato personal de los visitantes.",
         "daysValue": "{n} días",
         "noData": "Aún no hay datos."
       },
@@ -8218,6 +8285,16 @@ export const dictionaries = {
       showAllFeatures: "Ver todo el equipamiento ({n})",
       showLessFeatures: "Mostrar menos",
       featuresSource: "Según la lista de equipamiento publicada por el vendedor.",
+      dealerBox: {
+        title: "El concesionario",
+        verified: "Verificado por Autiva",
+        contact: "Contactar al concesionario",
+        viewOnSite: "Ver el vehículo en su sitio",
+        visitSite: "Visitar el sitio del concesionario",
+        inventory: "Ver su inventario en Autiva",
+        newTab: "se abre en una pestaña nueva",
+        externalNote: "Los enlaces al sitio del concesionario se abren en una pestaña nueva; este anuncio sigue abierto en Autiva.",
+      },
       sellerTitle: "El vendedor",
       dealer: "Concesionario",
       privateSeller: "Particular",
@@ -8271,6 +8348,7 @@ export const dictionaries = {
     results: {
       titleAll: "Vehículos en venta",
       titleNamed: "{name} en venta",
+      titleDealer: "Inventario de {name}",
       countOne: "{n} anuncio",
       countOther: "{n} anuncios",
       showing: "{shown} de {total} anuncios mostrados",
