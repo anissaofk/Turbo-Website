@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import type { SellerType } from "@/types";
 import { PageHead } from "./AccountShell";
 import { PhotoManager } from "./PhotoManager";
+import { withFocus } from "@/lib/photos";
 import { StatusBadge } from "./ListingsDash";
 
 const BODY = ["Berline", "VUS", "Compacte", "Coupé", "Familiale", "Cabriolet", "Sportive", "Pick-up", "Minifourgonnette"] as const;
@@ -163,7 +164,7 @@ export function ListingEditor({
     const supabase = getSupabase()!;
     Promise.all([
       supabase.from("listings").select("*").eq("id", idParam).maybeSingle(),
-      supabase.from("listing_photos").select("id, listing_id, path, position").eq("listing_id", idParam).order("position"),
+      supabase.from("listing_photos").select("id, listing_id, path, position, focus_x, focus_y").eq("listing_id", idParam).order("position"),
     ]).then(async ([listing, rows]) => {
       if (!alive) return;
       // Une annonce d'entreprise ne s'ouvre que dans son inventaire, et inversement.
@@ -421,7 +422,9 @@ export function ListingEditor({
     doors: row.doors, seats: row.seats, cylinders: row.cylinders, vin: row.vin,
     stockNumber: business ? form.stock_number.trim() || null : null, features: row.features,
     description: row.description, city: row.city, postalCode: row.postal_code,
-    images: photos.map((p) => p.url).filter((u): u is string => Boolean(u)),
+    images: photos
+      .filter((p) => Boolean(p.url))
+      .map((p) => withFocus(p.url!, p.focus_x != null && p.focus_y != null ? { x: p.focus_x, y: p.focus_y } : null)),
     seller: business
       ? { name: business.name, type: (business.kind === "dealer" ? "Concessionnaire" : "Garage") as SellerType, phone: "" }
       : {

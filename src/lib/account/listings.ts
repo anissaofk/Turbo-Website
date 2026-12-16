@@ -63,6 +63,9 @@ export type ListingPhoto = {
   listing_id: string;
   path: string;
   position: number;
+  /** Cadrage facultatif dans les cartes (0 à 1) ; null = photo entière */
+  focus_x?: number | null;
+  focus_y?: number | null;
   url?: string;
 };
 
