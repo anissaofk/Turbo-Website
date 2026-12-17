@@ -48,3 +48,31 @@ export async function processImage(
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
   return blob ? { blob, width, height } : "decode";
 }
+
+/**
+ * Quart de tour vers la droite d'une photo déjà enregistrée. Le fichier
+ * pivoté remplace l'ancien, sans recadrage ni réduction de taille.
+ */
+export async function rotateImage(url: string, quality = 0.92): Promise<Processed | ImageError> {
+  let bitmap: ImageBitmap;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return "decode";
+    bitmap = await createImageBitmap(await res.blob(), { imageOrientation: "from-image" });
+  } catch {
+    return "decode";
+  }
+  const width = bitmap.height;
+  const height = bitmap.width;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "decode";
+  ctx.translate(width, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+  return blob ? { blob, width, height } : "decode";
+}

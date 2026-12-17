@@ -11,7 +11,6 @@ import {
   IconLogout,
   IconPlus,
   IconSwap,
-  IconTag,
   IconUsers,
   IconWrench,
 } from "@/components/icons";
@@ -87,7 +86,6 @@ export function Header() {
       icon: IconCar,
       category: "buy",
     },
-    { href: "/sell", label: t.nav.sell, icon: IconTag },
     {
       href: "/categories/location",
       label: t.nav.rentals,
@@ -144,7 +142,7 @@ export function Header() {
           <AutivaLogo size="lg" />
         </Link>
 
-        <nav className="hidden min-w-0 items-center gap-1 xl:flex">
+        <nav className="hidden min-w-0 items-center gap-1 xl:flex 2xl:gap-2">
           {nav.map((item) => {
             const isActive = active(item.href, item.category);
             return (
@@ -169,13 +167,13 @@ export function Header() {
           <Link
             href="/sell"
             className="btn-primary h-10 min-h-0 px-3.5 text-[13.5px] whitespace-nowrap sm:px-4"
-            aria-label={t.nav.publish}
+            aria-label={t.nav.postListing}
           >
             <IconPlus className="h-4 w-4" strokeWidth={2.4} />
-            <span className="hidden sm:inline 2xl:hidden">
-              {t.nav.publishShort}
+            <span className="hidden sm:inline xl:hidden">
+              {t.nav.postListingShort}
             </span>
-            <span className="hidden 2xl:inline">{t.nav.publish}</span>
+            <span className="hidden xl:inline">{t.nav.postListing}</span>
           </Link>
 
           <span aria-hidden className="mx-1 hidden h-6 w-px bg-line sm:block" />
@@ -260,7 +258,7 @@ export function Header() {
             className="btn-primary mt-4 w-full"
           >
             <IconPlus className="h-4 w-4" strokeWidth={2.4} />
-            {t.nav.publish}
+            {t.nav.postListing}
           </Link>
 
           <div className="mt-4 flex items-center justify-between border-t border-line px-1 pt-4">

@@ -76,21 +76,53 @@ export function getActiveFilters(
     next.set("category", "buy");
     out.push({ id: "category", label: t.categories[category], params: next });
   }
-  if (get("make")) add("make", get("make")!, ["make", "model", "version"]);
-  if (get("model")) add("model", get("model")!, ["model", "version"]);
-  if (get("version")) add("version", get("version")!, ["version"]);
+  const r = t.search.refine;
+  /** Une étiquette par valeur d'un paramètre répété */
+  const each = (key: string, label: (v: string) => string) => {
+    const values = [...new Set(params.getAll(key).filter(Boolean))];
+    for (const v of values) add(`${key}:${v}`, label(v), [key], v);
+  };
+  const pick = (map: Record<string, string>, v: string) => map[v] ?? v;
+
+  const makes = [...new Set(params.getAll("make").filter(Boolean))];
+  for (const make of makes) {
+    // Retirer une marque retire aussi ses modèles et versions
+    const next = without(params, ["make"], make);
+    if (next.getAll("make").length === 0) {
+      next.delete("model");
+      next.delete("version");
+    }
+    out.push({ id: `make:${make}`, label: make, params: next });
+  }
+  for (const model of [...new Set(params.getAll("model").filter(Boolean))]) {
+    const next = without(params, ["model"], model);
+    if (next.getAll("model").length === 0) next.delete("version");
+    out.push({ id: `model:${model}`, label: model, params: next });
+  }
+  each("version", (v) => v);
   const origin = get("origin") as MakeOrigin | null;
   if (origin && c.origins[origin]) add("origin", c.origins[origin], ["origin"]);
 
+  const radiusLabel = (radius: string | null) =>
+    radius === "0" ? r.noLimit : `${fmt.number.format(Number(radius ?? 100))} km`;
   if (get("postalCode")) {
-    const radius = get("radiusKm");
     add(
       "location",
-      `${get("postalCode")} · ${radius === "0" ? t.search.nationwide : `${radius ?? 100} km`}`,
+      r.placeRadius.replace("{place}", get("postalCode")!).replace("{r}", radiusLabel(get("radiusKm"))),
       ["postalCode", "radiusKm"],
     );
   } else if (get("location")) {
-    add("city", get("location")!, ["location"]);
+    const radius = get("radiusKm");
+    add(
+      "city",
+      radius ? r.placeRadius.replace("{place}", get("location")!).replace("{r}", radiusLabel(radius)) : get("location")!,
+      ["location", "radiusKm"],
+    );
+  }
+  const province = get("province")?.toUpperCase();
+  if (province) {
+    const names = t.money.fin.provinces as Record<string, string>;
+    add("province", r.provinceChip.replace("{p}", names[province] ?? province), ["province"]);
   }
 
   if (get("priceMin") || get("priceMax"))
@@ -108,20 +140,33 @@ export function getActiveFilters(
   if (get("monthlyMax")) add("monthly", `${c.monthly} ${money(Number(get("monthlyMax")))}`, ["monthlyMax"]);
   if (get("downPaymentMax")) add("down", `${c.down} ${money(Number(get("downPaymentMax")))}`, ["downPaymentMax"]);
 
-  if (get("bodyType")) add("bodyType", tBodyType(t, get("bodyType")!), ["bodyType"]);
-  if (get("fuel")) add("fuel", tFuel(t, get("fuel")!), ["fuel"]);
+  if (get("displacementMin") || get("displacementMax"))
+    add(
+      "displacement",
+      r.displacementChip.replace(
+        "{r}",
+        range(get("displacementMin"), get("displacementMax"), (n) => `${fmt.number.format(n)} L`),
+      ),
+      ["displacementMin", "displacementMax"],
+    );
+
+  each("bodyType", (v) => (r.bodies as Record<string, string>)[v] ?? tBodyType(t, v));
+  each("fuel", (v) => (r.fuels as Record<string, string>)[v] ?? tFuel(t, v));
   const ev = get("ev");
   if (ev === "electric" || ev === "hybrid" || ev === "electrified") {
     const label = { electric: p.evElectric, hybrid: p.evHybrid, electrified: p.evElectrified }[ev];
     add("ev", label, ["ev"]);
   }
-  if (get("transmission")) add("transmission", tTransmission(t, get("transmission")!), ["transmission"]);
-  if (get("drivetrain")) add("drivetrain", tDrivetrain(t, get("drivetrain")!), ["drivetrain"]);
-  const color = get("color") as ColorFamily | null;
-  if (color) add("color", p.colors[color] ?? color, ["color"]);
-  if (get("doors")) add("doors", c.doors.replace("{n}", get("doors")!), ["doors"]);
-  if (get("seats")) add("seats", c.seats.replace("{n}", get("seats")!), ["seats"]);
-  if (get("sellerType")) add("sellerType", tSellerType(t, get("sellerType")!), ["sellerType"]);
+  each("transmission", (v) => pick(r.transmissions, v) ?? tTransmission(t, v));
+  each("drivetrain", (v) => (r.drivetrains as Record<string, string>)[v] ?? tDrivetrain(t, v));
+  each("engine", (v) => pick(r.engines, v));
+  each("cyl", (v) => r.cylindersChip.replace("{n}", v));
+  each("color", (v) => p.colors[v as ColorFamily] ?? v);
+  each("interior", (v) => r.interiorChip.replace("{c}", p.colors[v as ColorFamily] ?? v));
+  each("doors", (v) => c.doors.replace("{n}", v));
+  each("seats", (v) => c.seats.replace("{n}", v));
+  each("sellerType", (v) => pick(r.sellers, v) ?? tSellerType(t, v));
+  each("dealer", (v) => v);
   if (get("listedWithinDays"))
     add("listed", c.listed.replace("{n}", get("listedWithinDays")!), ["listedWithinDays"]);
 
@@ -151,10 +196,25 @@ export function resetParams(params: URLSearchParams): URLSearchParams {
 
 /** Titre de la recherche : marque/modèle, sinon carrosserie, sinon générique */
 export function searchTitle(params: URLSearchParams, t: Dictionary): string {
-  const name = [params.get("make"), params.get("model")].filter(Boolean).join(" ");
-  const body = params.get("bodyType");
+  // Une marque : « Toyota RAV4 » ; plusieurs : « Toyota, Honda »
+  const makes = [...new Set(params.getAll("make").filter(Boolean))];
+  const models = [...new Set(params.getAll("model").filter(Boolean))];
+  const name =
+    makes.length > 1
+      ? makes.length <= 3
+        ? makes.join(", ")
+        : ""
+      : [makes[0], models.length === 1 ? models[0] : null].filter(Boolean).join(" ");
+  const bodies = [...new Set(params.getAll("bodyType").filter(Boolean))];
+  const body = bodies.length === 1 ? bodies[0] : null;
+  const dealers = params.getAll("dealer").filter(Boolean);
+  if (dealers.length === 1 && !name) return t.results.titleDealer.replace("{name}", dealers[0]);
   if (name) return t.results.titleNamed.replace("{name}", name);
-  if (body) return t.results.titleNamed.replace("{name}", tBodyType(t, body));
+  if (body)
+    return t.results.titleNamed.replace(
+      "{name}",
+      (t.search.refine.bodies as Record<string, string>)[body] ?? tBodyType(t, body),
+    );
   return t.results.titleAll;
 }
 

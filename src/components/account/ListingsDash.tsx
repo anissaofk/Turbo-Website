@@ -192,6 +192,11 @@ function ListingCard({ item, onChange }: { item: ListingWithCover; onChange: () 
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {item.moderation_note && s === "draft" && (
+            <p className="mt-2 rounded-xl bg-red-50 px-3 py-2.5 text-[13px] leading-relaxed text-red-800">
+              {l.returned.replace("{note}", item.moderation_note)}
+            </p>
+          )}
           <div className="mt-3 rounded-xl bg-paper px-3 py-2.5 text-[12.5px] text-muted">
             <span className="font-semibold text-ink-soft">{l.stats}</span> · {l.statsEmpty}
           </div>

@@ -39,13 +39,35 @@ export type Listing = {
   submitted_at: string | null;
   published_at: string | null;
   sold_at: string | null;
+  /** Motif communiqué par Autiva quand l'annonce est renvoyée ou retirée. */
+  moderation_note: string | null;
+  organization_id: string | null;
+  stock_number: string | null;
+  /** Fiche d'origine chez le concessionnaire (annonces d'entreprise) */
+  source_url?: string | null;
+  establishment_id: string | null;
+  /** Formulaire de vente (refonte de la publication) */
+  is_new: boolean;
+  cylinders: number | null;
+  doors: number | null;
+  seats: number | null;
+  title_status: "clean" | "rebuilt" | "salvage" | null;
+  carfax_url: string | null;
+  price_negotiable: boolean;
+  contact_methods: ContactMethod[];
 };
+
+export type ContactMethod = "phone" | "sms" | "email";
+export const CONTACT_METHODS: ContactMethod[] = ["phone", "sms", "email"];
 
 export type ListingPhoto = {
   id: string;
   listing_id: string;
   path: string;
   position: number;
+  /** Cadrage facultatif dans les cartes (0 à 1) ; null = photo entière */
+  focus_x?: number | null;
+  focus_y?: number | null;
   url?: string;
 };
 
@@ -70,19 +92,24 @@ export function useMyListings() {
     const supabase = getSupabase();
     if (!supabase) return [];
     const [{ data: rows, error }, { data: photos }] = await Promise.all([
-      supabase.from("listings").select("*").order("updated_at", { ascending: false }),
-      supabase.from("listing_photos").select("id, listing_id, path, position").order("position"),
+      supabase.from("listings").select("*").is("organization_id", null).order("updated_at", { ascending: false }),
+      supabase
+        .from("listing_photos")
+        .select("id, listing_id, path, position, listings!inner(organization_id)")
+        .is("listings.organization_id", null)
+        .order("position"),
     ]);
     if (error) throw error;
+    const photoRows = (photos ?? []) as unknown as ListingPhoto[];
     const covers = await withSignedUrls(
       (rows ?? [])
-        .map((l) => (photos ?? []).find((p) => p.listing_id === l.id))
+        .map((l) => photoRows.find((p) => p.listing_id === l.id))
         .filter((p): p is ListingPhoto => Boolean(p)),
     );
     return (rows as Listing[]).map((l) => ({
       ...l,
       cover: covers.find((c) => c.listing_id === l.id)?.url ?? null,
-      photoCount: (photos ?? []).filter((p) => p.listing_id === l.id).length,
+      photoCount: photoRows.filter((p) => p.listing_id === l.id).length,
     }));
   });
 }

@@ -11,6 +11,7 @@ import {
   IconLogout,
   IconPlus,
   IconSettings,
+  IconShield,
   IconUser,
 } from "@/components/icons";
 import { useT } from "@/i18n/LanguageProvider";
@@ -29,6 +30,12 @@ export function useAccountLinks() {
     return {
       signedIn: true as const,
       items: [
+        // Menu adapté au compte : accès à Autiva Business pour les membres d'une entreprise.
+        // Administration : seulement pour l'équipe Autiva (rôle lu en base).
+        ...(auth.isAdmin ? [{ key: "admin", href: "/admin", label: m.adminSpace, icon: IconShield as Icon }] : []),
+        ...(auth.memberships.length
+          ? [{ key: "business", href: "/pro", label: m.business, icon: IconBuilding as Icon }]
+          : []),
         { key: "space", href: "/compte", label: m.mySpace, icon: IconHome as Icon },
         { key: "favorites", href: "/compte/favoris", label: m.favorites, icon: IconHeart as Icon },
         { key: "listings", href: "/compte/annonces", label: m.myListings, icon: IconList as Icon },

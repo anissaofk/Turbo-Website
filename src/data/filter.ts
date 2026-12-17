@@ -1,10 +1,13 @@
+import { carDetails } from "./car-details";
 import { cars } from "./cars";
 import {
   distanceKm,
   getCityPoint,
   resolvePostalPoint,
 } from "./geo";
+import { splitModel } from "@/lib/listing";
 import { MAKES_BY_ORIGIN, parseSmartIntent } from "@/lib/smartSearch";
+import { provinceFromPostal } from "@/lib/transparency/listing";
 import type {
   Car,
   CarFilters,
@@ -69,6 +72,130 @@ export function colorFamilyOf(color: string): ColorFamily {
   return "Autre";
 }
 
+const PLUG_IN = /\b(plug-?in|prime|4xe|phev|rechargeable)\b/i;
+
+/**
+ * Carburant affiché dans la recherche. Les inventaires classent les
+ * hybrides rechargeables en « Hybride » : on les reconnaît au nom publié
+ * du modèle (Prime, Plug-In, 4xe…), sans toucher aux données.
+ */
+export function fuelCategoryOf(car: Pick<Car, "fuel" | "model">): string {
+  if (car.fuel === "Hybride") {
+    return PLUG_IN.test(car.model) ? "Hybride rechargeable" : "Hybride";
+  }
+  if (car.fuel === "Essence" || car.fuel === "Diesel" || car.fuel === "Électrique") {
+    return car.fuel;
+  }
+  return "Autre";
+}
+
+/** Catégories de carrosserie proposées dans les filtres (Sportive → Coupé) */
+export function bodyGroupOf(car: Pick<Car, "bodyType" | "model" | "make">): string {
+  const body = bodyCategoryOf(car);
+  return body === "Sportive" ? "Coupé" : body;
+}
+
+function matchesBody(car: Car, value: string): boolean {
+  const body = bodyCategoryOf(car);
+  if (value === "Coupé") return body === "Coupé" || body === "Sportive";
+  return body === value;
+}
+
+/** Modèle de base et version, calculés une fois par annonce */
+const splitCache = new Map<string, { model: string; trim: string }>();
+export function modelPartsOf(car: Car) {
+  let parts = splitCache.get(car.id);
+  if (!parts) {
+    parts = splitModel(car);
+    splitCache.set(car.id, parts);
+  }
+  return parts;
+}
+
+/** Modèle et version : recherche dans le nom publié du modèle (comportement d'origine) */
+function nameIncludes(car: Car, selected: string[]): boolean {
+  const name = car.model.toLowerCase();
+  return selected.some((v) => name.includes(v.toLowerCase()));
+}
+
+/**
+ * Valeur d'une annonce pour un filtre à choix multiples (null : inconnue).
+ * Sert au moteur et aux compteurs affichés à côté de chaque choix.
+ */
+export function facetValueOf(car: Car, facet: Facet): string | null {
+  const d = carDetails[car.id];
+  switch (facet) {
+    case "make":
+      return car.make;
+    case "model":
+      return modelPartsOf(car).model;
+    case "version":
+      return modelPartsOf(car).trim || null;
+    case "body":
+      return bodyGroupOf(car);
+    case "fuel":
+      return fuelCategoryOf(car);
+    case "transmission":
+      return car.transmission;
+    case "drivetrain":
+      return car.drivetrain;
+    case "color":
+      return colorFamilyOf(car.color);
+    case "interior":
+      return d?.interiorColor ? colorFamilyOf(d.interiorColor) : null;
+    case "doors":
+      return d?.doors ? String(d.doors) : null;
+    case "seats":
+      return d?.seats ? String(d.seats) : null;
+    case "cylinders":
+      return d?.cylinders ? String(d.cylinders.count) : null;
+    case "engine":
+      return d?.cylinders?.layout ?? null;
+    case "seller":
+      return car.seller.type;
+  }
+}
+
+export type Facet =
+  | "make"
+  | "model"
+  | "version"
+  | "body"
+  | "fuel"
+  | "transmission"
+  | "drivetrain"
+  | "color"
+  | "interior"
+  | "doors"
+  | "seats"
+  | "cylinders"
+  | "engine"
+  | "seller";
+
+/** Paramètre d'adresse de chaque filtre à choix multiples */
+export const FACET_PARAM: Record<Facet, string> = {
+  make: "make",
+  model: "model",
+  version: "version",
+  body: "bodyType",
+  fuel: "fuel",
+  transmission: "transmission",
+  drivetrain: "drivetrain",
+  color: "color",
+  interior: "interior",
+  doors: "doors",
+  seats: "seats",
+  cylinders: "cyl",
+  engine: "engine",
+  seller: "sellerType",
+};
+
+function inList(value: string | null, list: string[]): boolean {
+  if (value == null) return false;
+  const v = value.toLowerCase();
+  return list.some((x) => x.toLowerCase() === v);
+}
+
 export function parseFilters(
   searchParams: Record<string, string | string[] | undefined>,
 ): CarFilters {
@@ -92,6 +219,26 @@ export function parseFilters(
   const powerMax = first(searchParams.powerMax);
   const listedWithinDays = first(searchParams.listedWithinDays);
   const excludeDamagedRaw = last(searchParams.excludeDamaged);
+  const displacementMin = first(searchParams.displacementMin);
+  const displacementMax = first(searchParams.displacementMax);
+  const province = first(searchParams.province);
+
+  /** Toutes les valeurs d'un paramètre répété, sans doublon ni vide */
+  const all = (key: string): string[] | undefined => {
+    const raw = searchParams[key];
+    const list = [...new Set((Array.isArray(raw) ? raw : raw ? [raw] : []).map((v) => v.trim()).filter(Boolean))];
+    return list.length ? list : undefined;
+  };
+  const numbers = (key: string): number[] | undefined => {
+    const list = all(key)?.map(Number).filter((n) => Number.isFinite(n) && n > 0);
+    return list?.length ? list : undefined;
+  };
+  const intentFuels =
+    fromIntent?.fuel === "Hybride"
+      ? ["Hybride", "Hybride rechargeable"]
+      : fromIntent?.fuel
+        ? [fromIntent.fuel]
+        : undefined;
 
   return {
     category:
@@ -156,6 +303,24 @@ export function parseFilters(
     q: first(searchParams.q) || undefined,
     intent: intentRaw || undefined,
     sort: (first(searchParams.sort) as CarFilters["sort"]) || "newest",
+    makes: all("make") ?? (fromIntent?.make ? [fromIntent.make] : undefined),
+    models: all("model"),
+    versions: all("version"),
+    bodyTypes: all("bodyType") ?? (fromIntent?.bodyType ? [fromIntent.bodyType] : undefined),
+    fuels: all("fuel") ?? intentFuels,
+    transmissions: all("transmission"),
+    drivetrains: all("drivetrain"),
+    colors: all("color"),
+    interiors: all("interior"),
+    doorsList: numbers("doors"),
+    seatsList: numbers("seats"),
+    cylinders: numbers("cyl"),
+    engines: all("engine"),
+    sellerTypes: all("sellerType"),
+    dealers: all("dealer"),
+    displacementMin: displacementMin ? Number(displacementMin) : undefined,
+    displacementMax: displacementMax ? Number(displacementMax) : undefined,
+    province: province ? province.toUpperCase() : undefined,
   };
 }
 
@@ -171,6 +336,26 @@ export function filterCars(
       ? resolvePostalPoint(filters.postalCode)
       : null;
   const now = Date.now();
+  const list = <T,>(many: T[] | undefined, one: T | undefined): T[] =>
+    many?.length ? many : one != null && one !== "" ? [one] : [];
+  const makes = list(filters.makes, filters.make);
+  const models = list(filters.models, filters.model);
+  const versions = list(filters.versions, filters.version);
+  const bodies = list<string>(filters.bodyTypes, filters.bodyType);
+  const fuels = list<string>(filters.fuels, filters.fuel);
+  const transmissionsSel = list<string>(filters.transmissions, filters.transmission);
+  const drivetrainsSel = list<string>(filters.drivetrains, filters.drivetrain);
+  const colorsSel = list<string>(filters.colors, filters.color);
+  const sellersSel = list<string>(filters.sellerTypes, filters.sellerType);
+  const dealersSel = filters.dealers ?? [];
+  const doorsSel = list(filters.doorsList, filters.doors).map(String);
+  const seatsSel = list(filters.seatsList, filters.seats).map(String);
+  const cylSel = (filters.cylinders ?? []).map(String);
+  // Rayon autour d'une ville connue, seulement s'il est demandé explicitement
+  const cityOrigin =
+    !origin && filters.location && filters.radiusKm != null && filters.radiusKm > 0
+      ? getCityPoint(filters.location)
+      : null;
 
   let results = source.filter((car) => {
     if (filters.category === "buy") {
@@ -178,30 +363,15 @@ export function filterCars(
     } else if (filters.category && car.category !== filters.category) {
       return false;
     }
-    if (
-      filters.make &&
-      car.make.toLowerCase() !== filters.make.toLowerCase()
-    ) {
-      return false;
-    }
-    if (
-      filters.model &&
-      !car.model.toLowerCase().includes(filters.model.toLowerCase())
-    ) {
-      return false;
-    }
+    if (makes.length && !inList(car.make, makes)) return false;
+    if (models.length && !nameIncludes(car, models)) return false;
     if (
       filters.origin &&
       !(MAKES_BY_ORIGIN[filters.origin] ?? []).includes(car.make)
     ) {
       return false;
     }
-    if (
-      filters.version &&
-      !car.model.toLowerCase().includes(filters.version.toLowerCase())
-    ) {
-      return false;
-    }
+    if (versions.length && !nameIncludes(car, versions)) return false;
     if (filters.priceMin != null && car.price < filters.priceMin) return false;
     if (
       filters.priceMax != null &&
@@ -237,27 +407,34 @@ export function filterCars(
     if (filters.mileageMax != null && car.mileage > filters.mileageMax) {
       return false;
     }
-    if (filters.fuel && car.fuel !== filters.fuel) return false;
-    if (filters.transmission && car.transmission !== filters.transmission) {
+    if (fuels.length && !inList(fuelCategoryOf(car), fuels)) return false;
+    if (transmissionsSel.length && !inList(car.transmission, transmissionsSel)) {
       return false;
     }
-    if (filters.bodyType && bodyCategoryOf(car) !== filters.bodyType) {
+    if (bodies.length && !bodies.some((b) => matchesBody(car, b))) return false;
+    if (drivetrainsSel.length && !inList(car.drivetrain, drivetrainsSel)) {
       return false;
     }
-    if (filters.drivetrain && car.drivetrain !== filters.drivetrain) {
+    if (colorsSel.length && !inList(colorFamilyOf(car.color), colorsSel)) {
       return false;
     }
-    if (filters.color && colorFamilyOf(car.color) !== filters.color) {
+    if (filters.interiors?.length && !inList(facetValueOf(car, "interior"), filters.interiors)) {
       return false;
     }
-    if (filters.sellerType && car.seller.type !== filters.sellerType) {
+    if (sellersSel.length && !inList(car.seller.type, sellersSel)) return false;
+    if (dealersSel.length && !dealersSel.includes(car.seller.name)) return false;
+    // Portes, places, cylindres : seulement les valeurs publiées
+    if (doorsSel.length && !inList(facetValueOf(car, "doors"), doorsSel)) return false;
+    if (seatsSel.length && !inList(facetValueOf(car, "seats"), seatsSel)) return false;
+    if (cylSel.length && !inList(facetValueOf(car, "cylinders"), cylSel)) return false;
+    if (filters.engines?.length && !inList(facetValueOf(car, "engine"), filters.engines)) {
       return false;
     }
-    if (filters.doors != null && car.doors > 0 && car.doors !== filters.doors) {
-      return false;
-    }
-    if (filters.seats != null && car.seats > 0 && car.seats !== filters.seats) {
-      return false;
+    if (filters.displacementMin != null || filters.displacementMax != null) {
+      const litres = carDetails[car.id]?.displacementL;
+      if (litres == null) return false;
+      if (filters.displacementMin != null && litres < filters.displacementMin) return false;
+      if (filters.displacementMax != null && litres > filters.displacementMax) return false;
     }
     if (filters.powerMin != null && car.powerHp < filters.powerMin) {
       return false;
@@ -283,10 +460,17 @@ export function filterCars(
       const carPoint = getCityPoint(car.location);
       if (!carPoint) return false;
       if (distanceKm(origin, carPoint) > radius) return false;
+    } else if (cityOrigin) {
+      const carPoint = getCityPoint(car.location);
+      if (!carPoint) return false;
+      if (distanceKm(cityOrigin, carPoint) > (filters.radiusKm ?? 0)) return false;
     } else if (
       filters.location &&
       car.location.toLowerCase() !== filters.location.toLowerCase()
     ) {
+      return false;
+    }
+    if (filters.province && provinceFromPostal(car.postalCode) !== filters.province) {
       return false;
     }
 

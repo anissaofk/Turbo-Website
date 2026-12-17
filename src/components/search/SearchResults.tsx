@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { FiltersPanel } from "@/components/search/FiltersPanel";
+import { RefineSidebar } from "@/components/search/refine/RefinePanel";
 import { ResultsCompareBar } from "@/components/search/ResultsCompareBar";
 import { ResultsList } from "@/components/search/ResultsList";
 import {
@@ -39,11 +39,8 @@ function SearchResultsInner() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-      {/* Quand une fenêtre de filtres est ouverte, la colonne passe au premier plan
-          (sinon son contexte d'empilement « sticky » la laisse sous les annonces). */}
-      <aside className="scroll-thin relative has-[[role=dialog]:not(.hidden)]:z-[60] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:rounded-[1.25rem]">
-        <FiltersPanel key={searchParams.toString()} filters={filters} />
-      </aside>
+      {/* Ordinateur : colonne de gauche ; téléphone : bouton « Filtres » */}
+      <RefineSidebar />
 
       <section className="min-w-0">
         {filters.intent && (

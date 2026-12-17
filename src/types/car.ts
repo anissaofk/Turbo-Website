@@ -177,6 +177,35 @@ export interface CarFilters {
   sporty?: boolean;
   q?: string;
   intent?: string;
+
+  /*
+   * Sélections multiples (paramètres répétés dans l'adresse). Quand elles
+   * sont présentes, elles remplacent le champ simple correspondant.
+   */
+  makes?: string[];
+  models?: string[];
+  versions?: string[];
+  bodyTypes?: string[];
+  /** Essence, Diesel, Hybride, Hybride rechargeable, Électrique, Autre */
+  fuels?: string[];
+  transmissions?: string[];
+  drivetrains?: string[];
+  colors?: string[];
+  /** Couleur intérieure publiée (famille de couleur) */
+  interiors?: string[];
+  doorsList?: number[];
+  seatsList?: number[];
+  cylinders?: number[];
+  /** Disposition des cylindres publiée : en ligne ou en V */
+  engines?: string[];
+  sellerTypes?: string[];
+  /** Inventaire d'un vendeur professionnel (nom commercial exact) */
+  dealers?: string[];
+  /** Cylindrée publiée, en litres */
+  displacementMin?: number;
+  displacementMax?: number;
+  /** Province (code à deux lettres), d'après le code postal de l'annonce */
+  province?: string;
   sort?:
     | "relevance"
     | "year-asc"

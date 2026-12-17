@@ -2,7 +2,7 @@
 
 /**
  * Champs et constantes partagés entre le panneau latéral (FiltersPanel)
- * et la page « Tous les filtres » (AllFiltersForm).
+ * et la page « Tous les filtres » (refine/).
  */
 
 import { useMemo, type ReactNode } from "react";

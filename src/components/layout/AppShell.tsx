@@ -1,5 +1,6 @@
 "use client";
 
+import { FavoriteGate } from "@/components/auth/FavoriteGate";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
@@ -21,6 +22,7 @@ export function AppShell({
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <FavoriteGate />
       </AuthProvider>
     </LanguageProvider>
   );

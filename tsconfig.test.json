@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "outDir": ".test-build",
+    "rootDir": "src",
+    "baseUrl": "src",
+    "paths": {
+      "@/*": [
+        "*"
+      ]
+    }
+  },
+  "include": [
+    "src/lib/transparency/**/*.ts",
+    "src/lib/photos.ts",
+    "src/lib/photos.test.ts",
+    "src/lib/externalUrl.ts",
+    "src/lib/externalUrl.test.ts",
+    "src/lib/pro/feed.ts",
+    "src/lib/pro/feed.test.ts"
+  ]
+}

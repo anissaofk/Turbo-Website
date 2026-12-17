@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Photo } from "@/components/cars/photos/Photo";
+import { PhotoSlider, usePhotoNav } from "@/components/cars/photos/PhotoSlider";
 import { SpecIcon } from "@/components/cars/detail/SpecIcons";
 import { IconCompare, IconHeart, IconPin } from "@/components/icons";
 import { carDetails } from "@/data/car-details";
@@ -316,9 +317,11 @@ export function CarCard({
 }
 
 /**
- * Galerie de la carte : 16:10, photo entière sur fond flou (aucun
- * recadrage), balayage tactile, flèches au survol, compteur.
- * Les photos ne sont chargées qu'à l'approche (photo visible ± 1).
+ * Galerie de la carte : cadre 16:10 fixe (la carte ne change jamais de
+ * hauteur), photo entière sur fond neutre ou très légèrement recadrée si
+ * ses proportions s'y prêtent, balayage tactile, flèches au survol,
+ * compteur. Les voisines ne se chargent qu'une fois la galerie survolée ou
+ * touchée.
  */
 function CardGallery({
   images,
@@ -338,49 +341,61 @@ function CardGallery({
   heart: React.ReactNode;
 }) {
   const c = useT().card;
-  const track = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const [seen, setSeen] = useState(1);
-  const count = images.length;
+  const nav = usePhotoNav(images, "card", CARD_SIZES);
+  const { shown, count, step } = nav;
+  const [warm, setWarm] = useState(false);
+  const wake = () => setWarm(true);
 
-  function onScroll() {
-    const el = track.current;
-    if (!el || el.clientWidth === 0) return;
-    const i = Math.round(el.scrollLeft / el.clientWidth);
-    if (i !== active && i >= 0 && i < count) {
-      setActive(i);
-      setSeen((n) => Math.max(n, i + 2));
-    }
-  }
-
-  function go(delta: number) {
-    const el = track.current;
-    if (!el) return;
-    const next = (active + delta + count) % count;
-    setSeen((n) => Math.max(n, next + 2));
-    el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+  function arrow(delta: 1 | -1) {
+    return (e: React.MouseEvent) => {
+      // Les flèches n'ouvrent jamais l'annonce
+      e.preventDefault();
+      e.stopPropagation();
+      wake();
+      step(delta);
+    };
   }
 
   return (
-    <div className={cn("relative z-10 aspect-[16/10] overflow-hidden bg-paper-deep", className)}>
-      <div
-        ref={track}
-        onScroll={onScroll}
-        className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
-      >
-        {(count ? images : [undefined]).map((src, i) => (
-          <Link
-            key={`${src}-${i}`}
-            href={href}
-            onClick={rememberListingsUrl}
-            tabIndex={-1}
-            aria-hidden={i !== active}
-            className="relative block h-full w-full shrink-0 snap-center snap-always"
-          >
-            {i < seen + 1 && <SlidePhoto src={src} alt={i === 0 ? alt : ""} priority={priority && i === 0} />}
-          </Link>
-        ))}
-      </div>
+    <div
+      className={cn("relative z-10 aspect-[16/10] overflow-hidden bg-paper-deep", className)}
+      onPointerEnter={wake}
+      onTouchStart={wake}
+      onFocus={wake}
+    >
+      {count > 0 ? (
+        <PhotoSlider
+          nav={nav}
+          images={images}
+          warm={warm}
+          label={alt}
+          roleDescription={c.carousel}
+          className="absolute inset-0"
+          renderSlide={(i, { eager }) => (
+            <Link
+              href={href}
+              onClick={rememberListingsUrl}
+              tabIndex={-1}
+              draggable={false}
+              className="absolute inset-0 block"
+            >
+              <Photo
+                url={images[i]}
+                alt={i === 0 ? alt : ""}
+                use="card"
+                sizes={CARD_SIZES}
+                tolerance={0.1}
+                priority={priority && i === 0}
+                eager={eager}
+              />
+            </Link>
+          )}
+        />
+      ) : (
+        <Link href={href} onClick={rememberListingsUrl} tabIndex={-1} className="absolute inset-0 block">
+          <Photo url={undefined} alt={alt} use="card" sizes={CARD_SIZES} />
+        </Link>
+      )}
 
       {/* Liseré intérieur : détache les photos claires du fond blanc */}
       <span aria-hidden className="pointer-events-none absolute inset-0 ring-1 ring-black/[0.05] ring-inset" />
@@ -396,7 +411,7 @@ function CardGallery({
         <>
           <button
             type="button"
-            onClick={() => go(-1)}
+            onClick={arrow(-1)}
             aria-label={c.prev}
             className="btn-icon is-glass absolute top-1/2 left-2 h-8 w-8 -translate-y-1/2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
           >
@@ -404,7 +419,7 @@ function CardGallery({
           </button>
           <button
             type="button"
-            onClick={() => go(1)}
+            onClick={arrow(1)}
             aria-label={c.next}
             className="btn-icon is-glass absolute top-1/2 right-2 h-8 w-8 -translate-y-1/2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
           >
@@ -412,9 +427,9 @@ function CardGallery({
           </button>
           <span
             className="tabular pointer-events-none absolute right-2.5 bottom-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm"
-            aria-label={c.photo.replace("{n}", String(active + 1)).replace("{total}", String(count))}
+            aria-label={c.photo.replace("{n}", String(shown + 1)).replace("{total}", String(count))}
           >
-            {active + 1} / {count}
+            {shown + 1} / {count}
           </span>
         </>
       )}
@@ -430,78 +445,12 @@ function Chevron({ d }: { d: string }) {
   );
 }
 
-/** Photo entière sur fond flou de la même image, fondu à l'arrivée */
-function SlidePhoto({ src, alt, priority }: { src: string | undefined; alt: string; priority: boolean }) {
-  const [status, setStatus] = useState<"loading" | "loaded" | "error">(src ? "loading" : "error");
-  if (status === "error" || !src) return <CarPhoto src={undefined} alt={alt} />;
-  return (
-    <>
-      {status === "loading" && <span aria-hidden className="photo-shimmer absolute inset-0" />}
-      <Image
-        src={src}
-        alt=""
-        aria-hidden
-        fill
-        priority={priority}
-        className={cn("scale-110 object-cover blur-xl transition-opacity duration-200", status === "loaded" ? "opacity-45" : "opacity-0")}
-        sizes="(max-width: 640px) 50vw, 200px"
-      />
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        priority={priority}
-        className={cn("object-contain transition-opacity duration-200", status === "loaded" ? "opacity-100" : "opacity-0")}
-        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 400px"
-        onLoad={() => setStatus("loaded")}
-        onError={() => setStatus("error")}
-      />
-    </>
-  );
-}
+const CARD_SIZES = "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 420px";
 
-/** Photo d'annonce : fond animé pendant le chargement, fondu à l'arrivée,
- *  silhouette propre si l'image est introuvable. */
+/**
+ * Photo principale d'une annonce (accueil, garage) : même cadrage que les
+ * cartes, fondu à l'arrivée, silhouette si l'image est introuvable.
+ */
 export function CarPhoto({ src, alt }: { src: string | undefined; alt: string }) {
-  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
-    src ? "loading" : "error",
-  );
-
-  if (status === "error" || !src) {
-    return (
-      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-paper-deep to-blue-tint">
-        <svg
-          viewBox="0 0 120 48"
-          className="w-1/3 text-line-strong"
-          fill="currentColor"
-          aria-hidden
-        >
-          <path d="M6 36v-7q0-4 5-5l21-3 14-10q3-2 8-2h24q5 0 8 3l10 9 14 2q4 1 4 6v7Z" />
-          <circle cx="28" cy="36" r="7" />
-          <circle cx="92" cy="36" r="7" />
-        </svg>
-        <span className="sr-only">{alt}</span>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {status === "loading" && (
-        <span aria-hidden className="photo-shimmer absolute inset-0" />
-      )}
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        className={cn(
-          "object-cover",
-          status === "loaded" ? "opacity-100" : "opacity-0",
-        )}
-        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
-        onLoad={() => setStatus("loaded")}
-        onError={() => setStatus("error")}
-      />
-    </>
-  );
+  return <Photo url={src} alt={alt} use="card" sizes={CARD_SIZES} tolerance={0.1} />;
 }

@@ -367,3 +367,21 @@ export function IconImage(props: IconProps) {
     </svg>
   );
 }
+
+export function IconRotate(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+      <path d="M20 4v7h-7" />
+    </svg>
+  );
+}
+
+export function IconCrop(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+      <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+    </svg>
+  );
+}

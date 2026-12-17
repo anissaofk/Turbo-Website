@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Field, Notice } from "@/components/auth/AuthUi";
+import { MfaSettings, useTotpFactors } from "@/components/auth/Mfa";
 import { Avatar } from "@/components/auth/ProfileMenu";
 import { IconDownload, IconImage, IconTrash } from "@/components/icons";
 import { LOCALES, type Locale } from "@/i18n/dictionaries";
@@ -34,6 +35,9 @@ export function SettingsView() {
         <ProfileSection />
         <PhotoSection />
         <PasswordSection />
+        <Section id="securite" title={s.mfa}>
+          <MfaSettings />
+        </Section>
         <LanguageSection />
         <NotificationsSection />
         <PrivacySection />
@@ -343,8 +347,9 @@ function PrivacySection() {
       supabase.from("favorites").select("*"),
       supabase.from("saved_searches").select("*"),
       supabase.from("saved_comparisons").select("*"),
-      supabase.from("listings").select("*"),
-      supabase.from("listing_photos").select("*"),
+      // Données personnelles seulement (pas l'inventaire d'une entreprise).
+      supabase.from("listings").select("*").is("organization_id", null),
+      supabase.from("listing_photos").select("*, listings!inner(organization_id)").is("listings.organization_id", null),
     ]);
     const payload = {
       exported_at: new Date().toISOString(),
@@ -394,8 +399,12 @@ function DeleteSection() {
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { verified: factor } = useTotpFactors();
+  // Membre d'une entreprise : code de double authentification exigé.
+  const needsCode = auth.memberships.length > 0 && Boolean(factor);
 
   async function confirmDelete(e: FormEvent) {
     e.preventDefault();
@@ -413,14 +422,46 @@ function DeleteSection() {
       setError(check.error.code === "invalid_credentials" ? s.wrongPassword : authErrorMessage(check.error, t));
       return;
     }
-    // Fichiers d'abord (photos d'annonces, photo de profil), puis le compte.
-    const { data: photos } = await supabase.from("listing_photos").select("path");
+    if (needsCode && factor) {
+      const mfa = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+      if (mfa.error) {
+        setBusy(false);
+        setError(t.auth.mfa.codeInvalid);
+        return;
+      }
+      // Entreprises : refus si d'autres membres dépendent de l'administrateur ;
+      // seul membre, les fichiers de l'entreprise partent avec le compte.
+      for (const m of auth.memberships.filter((x) => x.role === "owner")) {
+        const { data: team } = await supabase.rpc("org_team", { org: m.organization.id });
+        const others = ((team ?? []) as { is_me: boolean; role: string }[]).filter((x) => !x.is_me);
+        if (others.length && !others.some((x) => x.role === "owner")) {
+          setBusy(false);
+          setError(s.ownerHasMembers.replace("{org}", m.organization.commercial_name));
+          return;
+        }
+        if (others.length === 0) {
+          const orgId = m.organization.id;
+          const { data: orgPhotos } = await supabase
+            .from("listing_photos")
+            .select("path, listings!inner(organization_id)")
+            .eq("listings.organization_id", orgId);
+          if (orgPhotos?.length) await supabase.storage.from(PHOTO_BUCKET).remove(orgPhotos.map((p) => p.path as string));
+          const { data: media } = await supabase.storage.from("org-media").list(orgId);
+          if (media?.length) await supabase.storage.from("org-media").remove(media.map((f) => `${orgId}/${f.name}`));
+        }
+      }
+    }
+    // Fichiers d'abord (photos des annonces personnelles, photo de profil), puis le compte.
+    const { data: photos } = await supabase
+      .from("listing_photos")
+      .select("path, listings!inner(organization_id)")
+      .is("listings.organization_id", null);
     if (photos?.length) await supabase.storage.from(PHOTO_BUCKET).remove(photos.map((p) => p.path as string));
     await supabase.storage.from("avatars").remove([`${auth.user.id}/avatar.jpg`]);
     const { error: rpcError } = await supabase.rpc("delete_my_account");
     if (rpcError) {
       setBusy(false);
-      setError(t.auth.errors.generic);
+      setError(rpcError.message.includes("owner_has_members") ? s.ownerHasMembers.replace("{org}", "") : t.auth.errors.generic);
       return;
     }
     // Lu par la garde de l'espace personnel : redirige avec le bon message.
@@ -433,6 +474,7 @@ function DeleteSection() {
     <div id="suppression" className="scroll-mt-28 rounded-2xl border border-red-200 bg-white p-5 sm:p-6">
       <h2 className="font-display text-[1.08rem] font-bold text-red-700">{s.delete}</h2>
       <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ink-soft">{s.deleteCopy}</p>
+      {auth.memberships.length > 0 && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{s.deleteBusiness}</p>}
       {!open ? (
         <button type="button" className="btn-secondary mt-4 border-red-200 text-red-700 hover:bg-red-50" onClick={() => setOpen(true)}>
           <IconTrash className="h-4 w-4" />
@@ -443,6 +485,9 @@ function DeleteSection() {
           {error && <Notice>{error}</Notice>}
           <Field label={s.deleteType.replace("{word}", s.deleteWord)} value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
           <Field label={s.currentPassword} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          {needsCode && (
+            <Field label={t.auth.mfa.codeLabel} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn-primary bg-red-600 hover:bg-red-700" aria-busy={busy || undefined} disabled={busy}>
               <span>{s.deleteConfirm}</span>

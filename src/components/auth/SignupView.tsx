@@ -12,6 +12,7 @@ import { authErrorMessage, EMAIL_RE, isStrongPassword, PHONE_RE } from "@/lib/au
 import { cn } from "@/lib/utils";
 import { AuthCard, Field, FieldError, Notice } from "./AuthUi";
 import { AuthUnavailable } from "./AuthUnavailable";
+import { ProSignupForm } from "./ProSignupView";
 
 type Form = {
   firstName: string;
@@ -30,7 +31,7 @@ export function SignupView() {
   const s = t.auth.signup;
   const router = useRouter();
   const auth = useAuth();
-  const [step, setStep] = useState<"type" | "details" | "sent">("type");
+  const [step, setStep] = useState<"type" | "details" | "pro" | "sent">("type");
   const [sentTo, setSentTo] = useState("");
 
   useEffect(() => {
@@ -40,6 +41,20 @@ export function SignupView() {
   if (auth.status === "disabled") return <AuthUnavailable />;
 
   if (step === "sent") return <CheckEmail email={sentTo} />;
+
+  if (step === "pro") {
+    return (
+      <ProSignupForm
+        locale={locale}
+        localeField={(value, onChange) => <LocaleField value={value} onChange={onChange} />}
+        onBack={() => setStep("type")}
+        onSent={(email) => {
+          setSentTo(email);
+          setStep("sent");
+        }}
+      />
+    );
+  }
 
   if (step === "details") {
     return (
@@ -85,25 +100,22 @@ export function SignupView() {
           </span>
         </button>
 
-        <div
-          aria-disabled="true"
-          className="flex flex-col rounded-2xl border border-dashed border-line bg-paper p-6"
+        <button
+          type="button"
+          onClick={() => setStep("pro")}
+          className="group flex flex-col rounded-2xl border border-line bg-white p-6 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-blue/50 hover:shadow-[0_16px_40px_-24px_rgba(0,102,255,0.45)] focus-visible:ring-2 focus-visible:ring-blue/40 focus-visible:outline-none"
         >
-          <div className="flex items-start justify-between gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-blue-navy ring-1 ring-line">
-              <IconBuilding className="h-[22px] w-[22px]" />
-            </span>
-            <span className="rounded-full bg-blue-navy/90 px-2.5 py-1 text-[11.5px] font-semibold text-white">
-              {s.proSoon}
-            </span>
-          </div>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-navy text-white">
+            <IconBuilding className="h-[22px] w-[22px]" />
+          </span>
           <span className="mt-4 font-display text-[1.1rem] font-bold text-ink">{s.proTitle}</span>
-          <span className="mt-1.5 text-[14.5px] leading-relaxed text-muted">{s.proCopy}</span>
-          <span className="mt-4 text-[13px] leading-relaxed text-ink-soft">{s.proNote}</span>
-          <Link href="/business" className="mt-4 text-[14px] font-semibold text-blue hover:text-blue-deep">
-            {t.auth.menu.discoverBusiness}
-          </Link>
-        </div>
+          <span className="mt-1.5 flex-1 text-[14.5px] leading-relaxed text-muted">{s.proCopy}</span>
+          <span className="mt-3 text-[13px] leading-relaxed text-ink-soft">{s.proVerified}</span>
+          <span className="mt-5 inline-flex items-center gap-1 text-[14px] font-semibold text-blue">
+            {s.choose}
+            <IconChevron className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </button>
       </div>
     </AuthCard>
   );

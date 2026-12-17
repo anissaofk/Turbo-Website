@@ -4,13 +4,15 @@ import Link from "next/link";
 import { IconBuilding, IconChart, IconCar, IconUsers } from "@/components/icons";
 import { useT } from "@/i18n/LanguageProvider";
 import { AUTH_ENABLED } from "@/lib/auth/client";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 const ICONS = [IconCar, IconUsers, IconChart, IconBuilding];
 
-/** Présentation d'Autiva Business : rien n'y est présenté comme déjà disponible. */
+/** Présentation d'Autiva Business et accès à l'inscription professionnelle. */
 export function BusinessView() {
   const t = useT();
   const b = t.auth.business;
+  const auth = useAuth();
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="animate-fade overflow-hidden rounded-3xl bg-blue-navy px-6 py-12 text-white sm:px-12 sm:py-16">
@@ -45,8 +47,8 @@ export function BusinessView() {
       <div className="mt-8 flex flex-col items-start gap-4 rounded-2xl border border-line bg-paper p-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-xl text-[14.5px] leading-relaxed text-ink-soft">{b.note}</p>
         {AUTH_ENABLED && (
-          <Link href="/inscription" className="btn-primary shrink-0">
-            {b.cta}
+          <Link href={auth.memberships.length ? "/pro" : "/inscription"} className="btn-primary shrink-0">
+            {auth.memberships.length ? b.ctaSpace : b.ctaPro}
           </Link>
         )}
       </div>

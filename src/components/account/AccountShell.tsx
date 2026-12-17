@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import {
+import { IconCalculator,
   IconBell,
   IconCalendar,
   IconChat,
@@ -32,6 +32,7 @@ export function useAccountNav() {
     { href: "/compte/alertes", label: n.alerts, icon: IconBell as Icon },
     { href: "/compte/annonces", label: n.listings, icon: IconTag as Icon },
     { href: "/compte/comparaisons", label: n.comparisons, icon: IconCompare as Icon },
+    { href: "/compte/simulations", label: n.simulations, icon: IconCalculator as Icon },
     { href: "/compte/messages", label: n.messages, icon: IconChat as Icon, soon: true },
     { href: "/compte/rendez-vous", label: n.appointments, icon: IconCalendar as Icon, soon: true },
     { href: "/compte/parametres", label: n.settings, icon: IconSettings as Icon },

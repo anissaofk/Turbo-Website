@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { FinanceSection, PanelEstimate, useFinance } from "@/components/cars/detail/FinanceSection";
+import { ListingMoneyLinks } from "@/components/money/ListingPrefill";
 import { ListingActions } from "@/components/cars/detail/ListingActions";
 import {
   DescriptionSection,
@@ -25,6 +26,7 @@ import { ListingGallery } from "@/components/cars/ListingGallery";
 import { formatMileage } from "@/data/filter";
 import { formatLocaleDate } from "@/i18n/format";
 import { useLanguage, useT } from "@/i18n/LanguageProvider";
+import { trackListingEvent } from "@/lib/tracking";
 import type { Car } from "@/types";
 
 /**
@@ -37,6 +39,8 @@ export function CarDetailView({ car, similar = [] }: { car: Car; similar?: Car[]
   const d = t.detail;
   const { locale } = useLanguage();
   const backHref = useBackHref();
+  // Consultation comptée une fois par visite (annonces d'entreprise seulement)
+  useEffect(() => trackListingEvent(car.id, "view"), [car.id]);
   const details = getDetails(car);
   const isService = car.category === "inspection";
   const title = `${car.year} ${car.make} ${car.model}`;
@@ -132,7 +136,12 @@ export function CarDetailView({ car, similar = [] }: { car: Car; similar?: Car[]
               <DescriptionSection car={car} highlights={highlights} />
             )}
             {car.features.length > 0 && <FeaturesSection car={car} />}
-            {canFinance && <FinanceSection finance={finance} />}
+            {canFinance && (
+              <div className="space-y-4">
+                <FinanceSection finance={finance} />
+                <ListingMoneyLinks car={car} />
+              </div>
+            )}
             <SellerSection car={car} title={title} price={price} />
           </div>
         </div>

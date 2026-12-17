@@ -32,12 +32,35 @@ export type NotificationPrefs = {
   email: boolean;
 };
 
+export type OrgRole = "owner" | "manager" | "sales" | "inventory" | "accounting";
+export type OrgVerification = "pending" | "verified" | "rejected" | "suspended";
+
+/** Adhésion à une entreprise (les droits réels sont vérifiés par la base). */
+export type Membership = {
+  role: OrgRole;
+  job_title: string | null;
+  organization: {
+    id: string;
+    commercial_name: string;
+    slug: string | null;
+    kind: string;
+    verification: OrgVerification;
+    verification_note: string | null;
+    logo_url: string | null;
+  };
+};
+
+/** Niveau d'authentification : aal2 = double authentification validée. */
+export type Mfa = { current: "aal1" | "aal2" | null; next: "aal1" | "aal2" | null };
+
 export type AuthState = {
   /** disabled : aucun projet configuré ; loading : session en cours de lecture. */
   status: "disabled" | "loading" | "signedOut" | "signedIn";
   user: User | null;
   profile: Profile | null;
   isAdmin: boolean;
+  memberships: Membership[];
+  mfa: Mfa;
   /** Vrai juste après « Se déconnecter » (pas de redirection « connectez-vous »). */
   signedOutByUser: boolean;
   signOut: () => Promise<void>;
@@ -46,13 +69,15 @@ export type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-type Snapshot = Pick<AuthState, "status" | "user" | "profile" | "isAdmin" | "signedOutByUser">;
+type Snapshot = Pick<AuthState, "status" | "user" | "profile" | "isAdmin" | "memberships" | "mfa" | "signedOutByUser">;
 
 const SIGNED_OUT: Snapshot = {
   status: "signedOut",
   user: null,
   profile: null,
   isAdmin: false,
+  memberships: [],
+  mfa: { current: null, next: null },
   signedOutByUser: false,
 };
 
@@ -60,15 +85,25 @@ async function loadSnapshot(session: Session | null): Promise<Snapshot> {
   const supabase = getSupabase();
   if (!supabase || !session) return SIGNED_OUT;
   const uid = session.user.id;
-  const [profile, admin] = await Promise.all([
+  const [profile, admin, members, aal] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
     supabase.from("platform_admins").select("user_id").eq("user_id", uid).maybeSingle(),
+    supabase
+      .from("organization_members")
+      .select("role, job_title, organization:organizations(id, commercial_name, slug, kind, verification, verification_note, logo_url)")
+      .eq("user_id", uid),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
   ]);
   return {
     status: "signedIn",
     user: session.user,
     profile: (profile.data as Profile | null) ?? null,
     isAdmin: Boolean(admin.data),
+    memberships: ((members.data ?? []) as unknown as Membership[]).filter((m) => m.organization),
+    mfa: {
+      current: (aal.data?.currentLevel as Mfa["current"]) ?? null,
+      next: (aal.data?.nextLevel as Mfa["next"]) ?? null,
+    },
     signedOutByUser: false,
   };
 }
